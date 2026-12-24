@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Mic, MicOff, Send, Sparkles, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Volume2 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 
 interface QaEntry {
@@ -171,81 +171,83 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
   };
 
   return (
-    <div className="space-y-4">
-      <section className="bone-paper border-2 border-[#1a1a1a] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a1a1a]/20 pb-2.5 mb-2.5">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[#f25f36]" />
-            <h2 className="font-fb-display text-base uppercase text-[#1a1a1a]">
-              Ask the Match (Grounded AI)
+    <div className="space-y-5">
+      <section className="bone-paper torn-card-mask p-6 sm:p-8 flex flex-col justify-between">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-[#1a1a1a]/20">
+            <h2 className="font-fb-display text-2xl sm:text-3xl text-[#1a1a1a]">
+              ASK THE MATCH AI
             </h2>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 bg-[#f25f36] text-[#1a1a1a] font-fb-stamp text-xs">
+                STRICT FACT GROUNDING
+              </span>
+              <button
+                type="button"
+                onClick={() => setSpeakReplies((v) => !v)}
+                className={`fb-btn inline-flex items-center gap-1 border border-[#1a1a1a] px-2 py-0.5 text-[11px] font-fb-stamp cursor-pointer ${
+                  speakReplies ? 'bg-[#1a1a1a] text-[#faeed9]' : 'text-[#1a1a1a]/75'
+                }`}
+                title="Toggle spoken voice answers"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                VOICE REPLY
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setSpeakReplies((v) => !v)}
-            className={`fb-btn inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
-              speakReplies
-                ? 'border-[#1a1a1a] bg-[#f25f36] text-[#1a1a1a]'
-                : 'border-[#1a1a1a]/30 text-[#1a1a1a]/70'
-            }`}
-            title="Toggle spoken voice answers"
-          >
-            <Volume2 className="h-3.5 w-3.5" />
-            Voice Reply
-          </button>
+
+          <p className="mt-3 text-xs sm:text-sm text-[#1a1a1a]/80">
+            Answers computed strictly from verified{' '}
+            <code className="px-1 bg-[#1a1a1a] text-[#faeed9] text-xs font-fb-mono">
+              MatchFacts
+            </code>{' '}
+            data. External or unrecorded questions (player age, weather, future winners) are safely refused.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {SUGGESTED_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                disabled={asking}
+                onClick={() => void submitQuestion(chip)}
+                className="fb-btn px-3 py-1.5 bg-[#1a1a1a] text-[#faeed9] font-fb-stamp text-xs hover:bg-[#f25f36] hover:text-[#1a1a1a] disabled:opacity-50 cursor-pointer"
+              >
+                {chip.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          {voiceUnsupportedMsg && (
+            <div className="mt-3 border-l-4 border-[#1a1a1a] bg-[#1a1a1a]/10 px-3 py-2 text-xs font-medium text-[#1a1a1a]">
+              {voiceUnsupportedMsg}
+            </div>
+          )}
+
+          {listening && (
+            <div className="mt-3 flex items-center justify-between border-2 border-[#f25f36] bg-[#f25f36]/15 px-3 py-2 text-xs font-bold text-[#1a1a1a]">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#f25f36] animate-pulse" />
+                Listening... {voiceTranscript ? `"${voiceTranscript}"` : 'Speak your match question'}
+              </span>
+            </div>
+          )}
+
+          {error && (
+            <div className="mt-3 border-l-4 border-rose-700 bg-rose-600/15 px-3 py-2 text-xs font-bold text-rose-900">
+              {error}
+            </div>
+          )}
         </div>
 
-        <p className="text-xs text-[#1a1a1a]/75 mb-3">
-          Answers are strictly computed from verified ball-by-ball facts. Unrecorded info (like weather or player age) is safely refused.
-        </p>
-
-        {/* Suggested 1-Tap Chips */}
-        <div className="flex flex-wrap gap-1.5 mb-3.5">
-          {SUGGESTED_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={asking}
-              onClick={() => void submitQuestion(chip)}
-              className="fb-btn border border-[#1a1a1a]/30 bg-white/55 px-2.5 py-1 text-xs font-bold text-[#1a1a1a] hover:border-[#f25f36] hover:bg-[#f25f36] disabled:opacity-50"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {voiceUnsupportedMsg && (
-          <div className="mb-2.5 border-l-4 border-[#1a1a1a] bg-[#1a1a1a]/10 px-3 py-2 text-xs font-medium text-[#1a1a1a]">
-            {voiceUnsupportedMsg}
-          </div>
-        )}
-
-        {listening && (
-          <div className="mb-2.5 flex items-center justify-between border-2 border-[#f25f36] bg-[#f25f36]/15 px-3 py-2 text-xs font-bold text-[#1a1a1a]">
-            <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#f25f36] animate-pulse" />
-              Listening... {voiceTranscript ? `"${voiceTranscript}"` : 'Speak your match question'}
-            </span>
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-2.5 border-l-4 border-rose-700 bg-rose-600/15 px-3 py-2 text-xs font-bold text-rose-900">
-            {error}
-          </div>
-        )}
-
-        {/* Composer + Mic Button */}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <form onSubmit={handleSubmit} className="mt-5 flex items-center gap-2">
           <button
             type="button"
             onClick={toggleVoice}
             aria-label={listening ? 'Stop voice input' : 'Ask with voice'}
             title={speechSupported ? 'Ask the Match by voice' : 'Voice unsupported in this browser'}
-            className={`fb-btn border-2 p-2.5 ${
-              listening
-                ? 'border-[#f25f36] bg-[#f25f36] text-[#1a1a1a]'
-                : 'border-[#1a1a1a]/30 bg-white/60 text-[#1a1a1a] hover:border-[#f25f36]'
+            className={`fb-btn border-2 border-[#1a1a1a] p-2.5 cursor-pointer ${
+              listening ? 'bg-[#f25f36] text-[#1a1a1a]' : 'bg-white/75 text-[#1a1a1a] hover:bg-[#f25f36]'
             }`}
           >
             {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -257,38 +259,43 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about batters, bowlers, overs, or toss..."
-            className="flex-1 border-2 border-[#1a1a1a]/25 bg-white/80 px-3 py-2 text-sm text-[#1a1a1a] placeholder:text-[#1a1a1a]/50 focus:border-[#f25f36] focus:outline-none"
+            className="flex-1 min-w-0 bg-white/85 border-2 border-[#1a1a1a] px-3 py-2 text-sm text-[#1a1a1a] placeholder:text-[#1a1a1a]/50 focus:outline-none focus:border-[#f25f36]"
           />
 
           <button
             type="submit"
             disabled={asking || !question.trim()}
-            className="fb-btn inline-flex items-center gap-1.5 bg-[#1a1a1a] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#faeed9] hover:bg-[#f25f36] hover:text-[#1a1a1a] disabled:opacity-45"
+            className="fb-btn px-4 py-2.5 bg-[#1a1a1a] text-[#faeed9] font-fb-stamp text-sm hover:bg-[#f25f36] hover:text-[#1a1a1a] disabled:opacity-45 cursor-pointer"
           >
-            <Send className="h-3.5 w-3.5" />
-            Ask
+            ASK
           </button>
         </form>
       </section>
 
-      {/* Q&A Transcript */}
-      <div className="space-y-2.5">
-        {[...entries].reverse().map((item) => (
-          <div
-            key={item.id}
-            className="fb-panel-enter border border-l-4 border-l-[#f25f36] p-4 space-y-2"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            <div className="font-fb-stamp text-xs font-bold uppercase tracking-wider text-[#f25f36]">
-              Q: {item.question}
-            </div>
-            {item.pending ? (
-              <div className="h-4 w-2/3 bg-[#f25f36]/20 animate-pulse" />
-            ) : (
-              <p className="text-sm leading-relaxed">{item.answer}</p>
-            )}
+      {/* Grounded Match Analyst Ledger */}
+      <div className="space-y-3">
+        {entries.length === 0 ? (
+          <div className="p-4 bg-[#1a1a1a] text-[#faeed9] text-xs sm:text-sm border-l-4 border-[#f25f36]">
+            <span className="block font-fb-manic text-xs text-[#f25f36] mb-1">MATCH ANALYST</span>
+            Tap any quick stamp above or ask a question about the live scorecard.
           </div>
-        ))}
+        ) : (
+          [...entries].reverse().map((item) => (
+            <div
+              key={item.id}
+              className="fb-panel-enter p-4 bg-[#1a1a1a] text-[#faeed9] text-sm leading-relaxed border-l-4 border-[#f25f36] space-y-1.5"
+            >
+              <span className="block font-fb-manic text-xs text-[#f25f36]">
+                MATCH ANALYST • Q: {item.question}
+              </span>
+              {item.pending ? (
+                <div className="h-4 w-2/3 bg-[#f25f36]/25 animate-pulse" />
+              ) : (
+                <p>{item.answer}</p>
+              )}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

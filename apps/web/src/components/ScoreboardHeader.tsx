@@ -1,28 +1,17 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowUpRight,
-  Bell,
-  BellOff,
-  Menu,
-  Moon,
-  Shield,
-  Sun,
-  User as UserIcon,
-  WifiOff,
-  X,
-} from 'lucide-react';
+import { Bell, BellOff, Moon, Shield, Sun, User as UserIcon, WifiOff } from 'lucide-react';
 import type { ScoreboardSnapshot, User } from '../types';
 import { BallBadge } from './BallBadge';
 
 export type ConnectionStatus = 'connecting' | 'live' | 'reconnecting' | 'synced' | 'offline';
 export type NavTabId = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
-const DRAWER_LINKS: { id: NavTabId; num: string; label: string; sub: string }[] = [
-  { id: 'live', num: '01', label: 'LIVE STREAM', sub: 'Ball-by-ball sequenced ledger' },
-  { id: 'scorecard', num: '02', label: 'SCORECARD', sub: 'Batting, bowling & offline cache' },
-  { id: 'predict', num: '03', label: 'OVER PREDICT', sub: 'Lock runs bucket & leaderboard' },
-  { id: 'chat', num: '04', label: 'FAN CHAT', sub: 'Moderated live stadium banter' },
-  { id: 'ask', num: '05', label: 'ASK MATCH AI', sub: 'Grounded data + voice query' },
+const DRAWER_LINKS: { id: NavTabId; label: string }[] = [
+  { id: 'live', label: 'LIVE FEED' },
+  { id: 'scorecard', label: 'SCORECARD' },
+  { id: 'predict', label: 'PREDICTIONS' },
+  { id: 'chat', label: 'FAN STANDS' },
+  { id: 'ask', label: 'ASK THE MATCH' },
 ];
 
 interface ScoreboardHeaderProps {
@@ -42,6 +31,7 @@ interface ScoreboardHeaderProps {
   newestOverBallSeq: number | null;
   activeTab?: NavTabId;
   onSelectTab?: (tab: NavTabId) => void;
+  latestSeq?: number;
 }
 
 export function ScoreboardHeader({
@@ -61,6 +51,7 @@ export function ScoreboardHeader({
   newestOverBallSeq,
   activeTab = 'live',
   onSelectTab,
+  latestSeq,
 }: ScoreboardHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -76,40 +67,40 @@ export function ScoreboardHeader({
   const connBadge = (() => {
     if (simulatingOffline) {
       return (
-        <span className="inline-flex items-center gap-1.5 border border-[#f25f36] bg-[#f25f36]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f25f36] tabular-nums">
+        <span className="inline-flex items-center gap-1.5 bg-[#f25f36] px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#1a1a1a] tabular-nums">
           <WifiOff className="h-3 w-3" />
-          Offline Demo {offlineCountdown}s
+          OFFLINE DEMO {offlineCountdown}S
         </span>
       );
     }
     if (connectionStatus === 'offline') {
       return (
-        <span className="inline-flex items-center gap-1.5 border border-rose-500/70 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-400">
+        <span className="inline-flex items-center gap-1.5 border border-rose-500/80 bg-rose-500/20 px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-rose-400">
           <WifiOff className="h-3 w-3" />
-          Offline
+          OFFLINE
         </span>
       );
     }
     if (connectionStatus === 'reconnecting' || connectionStatus === 'connecting') {
       return (
-        <span className="inline-flex items-center gap-1.5 border border-amber-400/60 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
-          Reconnecting
+        <span className="inline-flex items-center gap-1.5 border border-[#e9c46a]/65 bg-[#e9c46a]/15 px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#e9c46a]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#e9c46a] animate-pulse" />
+          RECONNECTING
         </span>
       );
     }
     if (connectionStatus === 'synced') {
       return (
-        <span className="inline-flex items-center gap-1.5 border border-[#faeed9]/45 bg-[#faeed9]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider tabular-nums">
+        <span className="inline-flex items-center gap-1.5 bg-[#faeed9] px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#1a1a1a] tabular-nums">
           <span className="h-1.5 w-1.5 rounded-full bg-[#f25f36]" />
-          Synced (+{syncCount} missed)
+          SYNCED (+{syncCount} MISSED)
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 border border-[#f25f36]/75 bg-[#f25f36] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1a1a1a]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#1a1a1a] animate-pulse" />
-        LIVE
+      <span className="inline-flex items-center gap-2 bg-[#f25f36] px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#1a1a1a]">
+        <span className="h-2 w-2 rounded-full bg-[#1a1a1a] live-dot" />
+        LIVE • REEL #01
       </span>
     );
   })();
@@ -117,60 +108,73 @@ export function ScoreboardHeader({
   const handleDrawerJump = (tabId: NavTabId) => {
     onSelectTab?.(tabId);
     setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const seqText =
+    typeof latestSeq === 'number' && latestSeq > 0
+      ? `WS SEQ #${String(latestSeq).padStart(3, '0')}`
+      : 'WS REPLAY ON';
+
   return (
-    <header
-      className="sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-300"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--bg-canvas) 93%, transparent)',
-        borderColor: 'var(--border-subtle)',
-      }}
-    >
-      <div className="mx-auto max-w-4xl px-3 py-2.5 sm:px-5">
-        {/* Top Editorial Masthead & Organized Utility Controls */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          {/* Left: Brand Stamp & Live Connection Badge */}
-          <div className="flex items-center gap-2.5">
+    <>
+      {/* Sticky Zine Masthead (Concept Header Bar) */}
+      <header
+        className="sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-300"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--bg-canvas) 92%, transparent)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Telemetry Status Pill */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {connBadge}
             <span
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f25f36] font-fb-display text-xs text-[#1a1a1a]"
-              aria-hidden="true"
+              className="hidden md:inline font-fb-manic text-[11px] tabular-nums truncate"
+              style={{ color: 'var(--text-secondary)' }}
             >
-              KB
+              {seqText}
             </span>
-            <div className="leading-none">
-              <div className="flex items-center gap-2">
-                <span className="font-fb-display text-sm tracking-tight sm:text-base">
-                  KRIKBUZZ
-                </span>
-                {connBadge}
-              </div>
-              <p
-                className="hidden sm:block text-[10px] font-fb-stamp uppercase tracking-[0.18em] mt-0.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                BIG MATCH / SMALL SCREEN
-              </p>
-            </div>
           </div>
 
-          {/* Right: Streamlined Action Strip + Circular Zine Menu Toggle */}
+          {/* Center: Stacked Masthead Crest */}
+          <a
+            href="#top"
+            className="hidden sm:flex flex-col items-center text-center select-none group"
+          >
+            <span className="text-[10px] font-fb-manic tracking-[0.22em] text-[#f25f36]">
+              BIG MATCH / SMALL SCREEN
+            </span>
+            <span className="rough-edges font-fb-display text-xl md:text-2xl tracking-tight leading-none">
+              KRIKBUZZ <span className="text-[#f25f36]">LIVE</span>
+            </span>
+          </a>
+
+          {/* Compact mobile logo mark */}
+          <a
+            href="#top"
+            className="sm:hidden flex items-center gap-1.5 select-none"
+          >
+            <span className="rough-edges font-fb-display text-lg tracking-tight leading-none">
+              KRIKBUZZ <span className="text-[#f25f36]">LIVE</span>
+            </span>
+          </a>
+
+          {/* Right: Organized Controls + Signature Circular Vermilion Menu Button */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={onSimulateOffline}
               disabled={simulatingOffline}
-              className="fb-btn border px-2 py-1 text-[11px] font-semibold uppercase tracking-wide hover:border-[#f25f36] hover:text-[#f25f36] disabled:opacity-50"
+              className="fb-btn border px-2 py-1 text-[11px] font-fb-stamp tracking-wider hover:border-[#f25f36] hover:text-[#f25f36] disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
               }}
               title="Simulate a 10-second network drop to test WebSocket reconnect replay"
             >
-              {simulatingOffline ? `Offline (${offlineCountdown}s)` : 'Simulate Offline 10s'}
+              {simulatingOffline ? `OFFLINE (${offlineCountdown}S)` : 'SIM OFFLINE 10S'}
             </button>
 
             <button
@@ -178,7 +182,7 @@ export function ScoreboardHeader({
               onClick={onToggleWicketAlerts}
               aria-pressed={wicketAlertsEnabled}
               title={wicketAlertsEnabled ? 'Wicket alerts enabled' : 'Enable wicket push notifications'}
-              className={`fb-btn inline-flex items-center gap-1 border px-2 py-1 text-[11px] font-semibold uppercase tracking-wide ${
+              className={`fb-btn inline-flex items-center gap-1 border px-2 py-1 text-[11px] font-fb-stamp tracking-wider ${
                 wicketAlertsEnabled
                   ? 'border-[#f25f36] bg-[#f25f36] text-[#1a1a1a]'
                   : 'opacity-85 hover:border-[#f25f36]'
@@ -194,14 +198,14 @@ export function ScoreboardHeader({
               ) : (
                 <BellOff className="h-3.5 w-3.5" />
               )}
-              <span className="hidden sm:inline">Alerts</span>
+              <span className="hidden lg:inline">ALERTS</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={darkMode ? 'Switch to Bone Paper light theme' : 'Switch to 16mm Dark theme'}
+              title={darkMode ? 'Switch to Bone Paper theme' : 'Switch to 16mm Dark theme'}
               className="fb-btn border p-1.5 hover:border-[#f25f36]"
               style={{
                 backgroundColor: 'var(--bg-surface)',
@@ -215,10 +219,10 @@ export function ScoreboardHeader({
               <button
                 type="button"
                 onClick={onOpenAdmin}
-                className="fb-btn inline-flex items-center gap-1 border border-[#f25f36] bg-[#f25f36]/15 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#f25f36]"
+                className="fb-btn inline-flex items-center gap-1 border border-[#f25f36] bg-[#f25f36]/15 px-2 py-1 text-[11px] font-fb-stamp tracking-wider text-[#f25f36]"
               >
                 <Shield className="h-3.5 w-3.5" />
-                Admin
+                ADMIN
               </button>
             )}
 
@@ -232,212 +236,329 @@ export function ScoreboardHeader({
               }}
             >
               <UserIcon className="h-3.5 w-3.5 text-[#f25f36]" />
-              <span className="max-w-[84px] truncate">{user ? user.name : 'Sign In'}</span>
+              <span className="max-w-[78px] truncate">{user ? user.name : 'Sign In'}</span>
             </button>
 
+            {/* Circular Burnt-Orange Menu Toggle (#f25f36) */}
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
               aria-controls="zine-menu-drawer"
               aria-label={menuOpen ? 'Close match navigation drawer' : 'Open match navigation drawer'}
-              className="fb-btn inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#f25f36] text-[#1a1a1a] shadow-sm sm:h-9 sm:w-9"
+              className="fb-btn ml-0.5 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#f25f36] text-[#1a1a1a] border-2 border-[#faeed9]/30 shadow-lg cursor-pointer"
               title="Open Match Zine Menu"
             >
-              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {menuOpen ? (
+                <span className="font-fb-display text-xl leading-none">×</span>
+              ) : (
+                <span className="flex flex-col gap-1">
+                  <span className="block w-4 h-0.5 bg-[#1a1a1a]" />
+                  <span className="block w-4 h-0.5 bg-[#1a1a1a]" />
+                  <span className="block w-3 h-0.5 bg-[#1a1a1a]" />
+                </span>
+              )}
             </button>
           </div>
         </div>
 
-        {/* Live Scoreboard Stage */}
-        {!scoreboard ? (
-          <div className="py-3 animate-pulse space-y-2">
-            <div className="h-6 w-48 bg-[#f25f36]/20" />
-            <div className="h-4 w-64 bg-[#f25f36]/10" />
-          </div>
-        ) : (
-          <div className="pt-2.5 space-y-2" aria-live="polite">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div className="min-w-0">
-                <div
-                  className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-fb-stamp uppercase tracking-[0.14em]"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  <span className="text-[#f25f36] font-bold">
-                    {scoreboard.teamHomeShort} VS {scoreboard.teamAwayShort}
-                  </span>
-                  <span>/</span>
-                  <span>INNINGS {scoreboard.innings} OF 2</span>
-                  {scoreboard.firstInningsSummary && (
-                    <span className="hidden sm:inline tabular-nums">
-                      / {scoreboard.firstInningsSummary.battingTeam}{' '}
-                      {scoreboard.firstInningsSummary.runs}/
-                      {scoreboard.firstInningsSummary.wickets} ({scoreboard.firstInningsSummary.overs})
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
-                  <span className="font-fb-display text-lg uppercase tracking-tight sm:text-xl">
-                    {scoreboard.battingTeam}
-                  </span>
-                  <span className="font-fb-display text-3xl leading-none tracking-tight tabular-nums sm:text-4xl">
-                    {scoreboard.runs}
-                    <span className="text-[#f25f36]">/</span>
-                    {scoreboard.wickets}
-                  </span>
-                  <span
-                    className="font-fb-mono text-xs font-semibold tabular-nums sm:text-sm"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    ({scoreboard.overs}/{scoreboard.oversPerInnings} ov)
-                  </span>
-                </div>
-              </div>
-
-              <div className="text-right shrink-0 tabular-nums border-l pl-3" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  CRR <span className="font-fb-display text-[#f25f36]">{scoreboard.runRate}</span>
-                </div>
-                {scoreboard.target !== null && (
-                  <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    Tgt <strong>{scoreboard.target}</strong>
-                    {scoreboard.requiredRunRate && (
-                      <>
-                        {' '}
-                        · RRR <span className="font-bold text-[#f25f36]">{scoreboard.requiredRunRate}</span>
-                      </>
-                    )}
-                  </div>
-                )}
-                <div className="text-[11px] font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
-                  P&apos;ship {scoreboard.partnership.runs} ({scoreboard.partnership.balls})
-                </div>
-              </div>
-            </div>
-
-            {scoreboard.resultText && (
-              <div className="bone-paper border-l-4 border-[#f25f36] px-3 py-1.5 text-xs font-bold uppercase tracking-wide">
-                {scoreboard.resultText}
-              </div>
-            )}
-
-            {/* Active Batters & Bowler Strip */}
-            <div
-              className="grid grid-cols-1 gap-1.5 border px-2.5 py-1.5 text-xs sm:grid-cols-2"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-            >
-              <div className="flex items-center justify-between gap-3 tabular-nums">
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className="font-black text-[#f25f36]">*</span>
-                  <span className="truncate font-bold">{scoreboard.striker?.name ?? '—'}</span>
-                  <span className="font-fb-mono font-bold">
-                    {scoreboard.striker?.runs ?? 0}({scoreboard.striker?.balls ?? 0})
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 truncate opacity-75">
-                  <span className="truncate">{scoreboard.nonStriker?.name ?? '—'}</span>
-                  <span className="font-fb-mono">
-                    {scoreboard.nonStriker?.runs ?? 0}({scoreboard.nonStriker?.balls ?? 0})
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className="flex items-center justify-between gap-2 tabular-nums sm:border-l sm:pl-3"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <span className="truncate" style={{ color: 'var(--text-secondary)' }}>
-                  Bowl:{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>
-                    {scoreboard.currentBowler?.name ?? '—'}
-                  </strong>
-                </span>
-                <span className="shrink-0 font-fb-mono font-bold">
-                  {scoreboard.currentBowler?.wickets ?? 0}-{scoreboard.currentBowler?.runs ?? 0}{' '}
-                  <span style={{ color: 'var(--text-secondary)' }}>
-                    ({scoreboard.currentBowler?.overs ?? '0.0'})
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            {/* Horizontal This Over Ball Strip */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              <span
-                className="shrink-0 font-fb-stamp text-[11px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                This Over
-              </span>
-              <div className="flex items-center gap-1.5">
-                {scoreboard.thisOver.length === 0 ? (
-                  <span className="text-xs italic" style={{ color: 'var(--text-secondary)' }}>
-                    New over starting...
-                  </span>
-                ) : (
-                  scoreboard.thisOver.map((pill) => (
-                    <BallBadge
-                      key={pill.seq}
-                      pill={pill}
-                      isNew={newestOverBallSeq === pill.seq}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Slide-Down Torn Bone-Paper Navigation Drawer */}
-      {menuOpen && (
+        {/* Slide-Down Torn Bone-Paper Navigation Drawer (#faeed9 + #1a1a1a + #f25f36 brush sweep) */}
         <div
           id="zine-menu-drawer"
-          className="torn-bottom-edge bone-paper fb-drawer-slide border-t-2 border-[#1a1a1a] px-4 pt-4 pb-8 shadow-2xl"
+          className={`zine-menu-drawer ${menuOpen ? 'open' : ''} fixed inset-x-0 top-full z-40 bone-paper torn-bottom-edge shadow-2xl border-b-4 border-[#f25f36]`}
+          role="dialog"
+          aria-label="Match Centre Navigation"
+          aria-hidden={!menuOpen}
         >
-          <div className="mx-auto max-w-4xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a1a1a]/20 pb-2 mb-3">
-              <span className="font-fb-stamp text-xs font-bold uppercase tracking-[0.2em] text-[#1a1a1a]/75">
-                STADIUM INDEX / TAP SECTION TO JUMP
-              </span>
-              <span className="strike-hand font-fb-display text-xs uppercase text-[#1a1a1a]">
-                MUMBAI × MELBOURNE
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {DRAWER_LINKS.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-16 py-7 sm:py-10 pb-14">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+              <nav
+                className="md:col-span-8 flex flex-col items-start gap-1.5 sm:gap-2.5"
+                aria-label="Drawer Section Jumps"
+              >
+                {DRAWER_LINKS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    data-active={isActive ? 'true' : 'false'}
+                    data-active={activeTab === item.id ? 'true' : 'false'}
                     onClick={() => handleDrawerJump(item.id)}
-                    className={`menu-link-item flex items-center justify-between border border-[#1a1a1a]/25 px-3 py-2.5 text-left ${
-                      isActive ? 'text-[#1a1a1a]' : 'text-[#1a1a1a]'
-                    }`}
+                    className="menu-link-item font-fb-display text-3xl sm:text-5xl text-[#1a1a1a] cursor-pointer text-left"
                   >
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-fb-mono text-[11px] font-bold opacity-75">
-                        {item.num}
-                      </span>
-                      <div>
-                        <div className="font-fb-display text-sm uppercase tracking-tight">
-                          {item.label}
-                        </div>
-                        <div className="text-[11px] opacity-80">{item.sub}</div>
-                      </div>
-                    </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0" />
+                    {item.label}
                   </button>
-                );
-              })}
+                ))}
+              </nav>
+
+              <div className="md:col-span-4 space-y-3 border-t-2 md:border-t-0 md:border-l-2 border-[#1a1a1a]/20 pt-4 md:pt-0 md:pl-8">
+                <p className="font-fb-manic text-base sm:text-lg text-[#f25f36]">
+                  <span className="strike-hand text-[#f25f36]">MUMBAI × MELBOURNE</span>
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-[#1a1a1a]/80 leading-relaxed">
+                  Every delivery sequenced on Durable Object SQLite, broadcast over WebSockets with zero-gap{' '}
+                  <code className="px-1 py-0.5 bg-[#1a1a1a] text-[#faeed9] text-xs font-fb-mono">
+                    since=seq
+                  </code>{' '}
+                  replay.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <span className="px-2.5 py-1 bg-[#1a1a1a] text-[#faeed9] font-fb-stamp text-xs">
+                    PWA OFFLINE READY
+                  </span>
+                  <span className="px-2.5 py-1 bg-[#f25f36] text-[#1a1a1a] font-fb-stamp text-xs">
+                    T5 DEMO SERIES
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      )}
-    </header>
+      </header>
+
+      {/* Floodlit Hero Stage (Exact Prototype Layout: Light Beams + Monumental Stroked Score + Manifesto + Crease Telemetry Box) */}
+      <section className="relative overflow-hidden border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div
+          className={`relative px-4 sm:px-8 lg:px-10 pt-6 pb-8 sm:py-10 ${
+            darkMode
+              ? 'bg-gradient-to-b from-[#171210] via-[#0d0c0c] to-[#0a0909]'
+              : 'bg-gradient-to-b from-[#f4e5cb] via-[#faeed9] to-[#faeed9]'
+          }`}
+        >
+          {/* Floodlight Beams + Crease Geometry SVG */}
+          <svg
+            className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
+            viewBox="0 0 1200 440"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polygon points="150,0 480,440 50,440" fill="url(#beamGrad)" />
+            <polygon points="1050,0 1150,440 720,440" fill="url(#beamGrad)" />
+            <line
+              x1="0"
+              y1="360"
+              x2="1200"
+              y2="360"
+              stroke={darkMode ? '#faeed9' : '#1a1a1a'}
+              strokeWidth="1"
+              strokeDasharray="8 8"
+            />
+            <line
+              x1="600"
+              y1="100"
+              x2="600"
+              y2="440"
+              stroke="#f25f36"
+              strokeWidth="1"
+              strokeDasharray="4 10"
+            />
+            <defs>
+              <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f25f36" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#0a0909" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          {!scoreboard ? (
+            <div className="relative z-10 py-6 animate-pulse space-y-3">
+              <div className="h-4 w-64 bg-[#f25f36]/20" />
+              <div className="h-14 w-80 bg-[#f25f36]/25" />
+              <div className="h-6 w-96 bg-[#f25f36]/15" />
+            </div>
+          ) : (
+            <div className="relative z-10 space-y-5" aria-live="polite">
+              {/* Top Match Strip */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b text-xs font-fb-manic"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[#f25f36]">
+                    {scoreboard.teamHomeShort} VS {scoreboard.teamAwayShort}
+                  </span>
+                  <span>//</span>
+                  <span>{scoreboard.battingTeam} BATTING</span>
+                  {scoreboard.firstInningsSummary && (
+                    <>
+                      <span className="hidden sm:inline">//</span>
+                      <span className="hidden sm:inline tabular-nums">
+                        {scoreboard.firstInningsSummary.battingTeam}{' '}
+                        {scoreboard.firstInningsSummary.runs}/
+                        {scoreboard.firstInningsSummary.wickets} ({scoreboard.firstInningsSummary.overs})
+                      </span>
+                    </>
+                  )}
+                </div>
+                <span className={darkMode ? 'text-[#e9c46a]' : 'text-[#1a1a1a] font-bold'}>
+                  INNINGS {scoreboard.innings} OF 2
+                </span>
+              </div>
+
+              {/* Hero Score + Manifesto Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                <div className="lg:col-span-8">
+                  <p
+                    className="font-fb-manic text-xs sm:text-sm tracking-[0.18em] mb-1.5"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {scoreboard.teamHome} VS {scoreboard.teamAway} • LIVE MATCH CENTRE
+                  </p>
+
+                  <h1 className="font-fb-display text-4xl sm:text-6xl md:text-7xl tracking-tight leading-none rough-edges flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+                    <span className="stroke-flesh">
+                      {scoreboard.battingTeam === scoreboard.teamHome
+                        ? scoreboard.teamHomeShort
+                        : scoreboard.teamAwayShort}
+                    </span>
+                    <span className="stroke-flesh-filled tabular-nums">
+                      {scoreboard.runs}/{scoreboard.wickets}
+                    </span>
+                    <span className="text-xl sm:text-3xl font-fb-stamp tabular-nums">
+                      ({scoreboard.overs}/{scoreboard.oversPerInnings} OV)
+                    </span>
+                  </h1>
+
+                  {/* Signature Manifesto + Hand-Drawn Wickets Mark */}
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <h2 className="font-fb-display text-xl sm:text-3xl text-[#f25f36] tracking-tight rough-edges inline-flex items-end gap-2">
+                      <span>
+                        WHERE PACE MEETS PRECISION
+                        <span style={{ color: 'var(--text-primary)' }}>.</span>
+                      </span>
+                      <svg
+                        width="34"
+                        height="34"
+                        viewBox="0 0 36 36"
+                        fill="none"
+                        className="inline-block -mb-0.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M9 32 L11 10 M17 32 L17 9 M24 32 L22 11"
+                          stroke={darkMode ? '#faeed9' : '#1a1a1a'}
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M9 10 L17 8 L23 10"
+                          stroke="#f25f36"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="29" cy="7" r="4" fill="#f25f36" />
+                        <path d="M27 5 Q30 7 31 9" stroke="#1a1a1a" strokeWidth="1.3" />
+                      </svg>
+                    </h2>
+                  </div>
+
+                  {scoreboard.resultText ? (
+                    <div className="mt-3 bone-paper border-l-4 border-[#f25f36] px-3.5 py-2 text-xs sm:text-sm font-fb-manic text-[#1a1a1a]">
+                      {scoreboard.resultText}
+                    </div>
+                  ) : (
+                    <p
+                      className="mt-2 max-w-2xl font-fb-manic text-xs sm:text-sm leading-snug"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      SUB-SECOND WEBSOCKET DELIVERY. ZERO-GAP RECONNECT REPLAY. AI COMMENTARY THAT NEVER INVENTS A NUMBER.
+                    </p>
+                  )}
+                </div>
+
+                {/* Right 4-Col Sharp Architectural "AT THE CREASE" Telemetry Box */}
+                <div
+                  className="lg:col-span-4 border-2 border-[#f25f36] p-4 space-y-2.5"
+                  style={{ backgroundColor: 'var(--bg-surface)' }}
+                >
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 border-b pb-2"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <span className="font-fb-stamp text-sm text-[#f25f36]">AT THE CREASE</span>
+                    <div className="flex items-center gap-2 font-fb-stamp text-sm tabular-nums">
+                      <span>CRR {scoreboard.runRate}</span>
+                      {scoreboard.target !== null && (
+                        <span className="text-[#f25f36]">
+                          · TGT {scoreboard.target}
+                          {scoreboard.requiredRunRate ? ` (RRR ${scoreboard.requiredRunRate})` : ''}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold truncate">
+                        {scoreboard.striker?.name ?? '—'} <span className="text-[#f25f36]">*</span>
+                      </span>
+                      <span className="font-fb-mono font-bold text-[#f25f36] tabular-nums shrink-0">
+                        {scoreboard.striker?.runs ?? 0} ({scoreboard.striker?.balls ?? 0})
+                      </span>
+                    </div>
+
+                    <div
+                      className="flex items-center justify-between gap-2"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <span className="truncate">{scoreboard.nonStriker?.name ?? '—'}</span>
+                      <span className="font-fb-mono tabular-nums shrink-0">
+                        {scoreboard.nonStriker?.runs ?? 0} ({scoreboard.nonStriker?.balls ?? 0})
+                      </span>
+                    </div>
+
+                    <div
+                      className="pt-2 border-t flex items-center justify-between gap-2 text-xs font-fb-manic"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        BOWLER: <span style={{ color: 'var(--text-primary)' }}>{scoreboard.currentBowler?.name ?? '—'}</span>
+                      </span>
+                      <span className="text-[#f25f36] tabular-nums shrink-0">
+                        {scoreboard.currentBowler?.wickets ?? 0}-{scoreboard.currentBowler?.runs ?? 0} (
+                        {scoreboard.currentBowler?.overs ?? '0.0'})
+                      </span>
+                    </div>
+
+                    <div
+                      className="pt-1.5 border-t flex items-center justify-between gap-2 text-[11px] font-fb-mono"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    >
+                      <span>PARTNERSHIP</span>
+                      <span className="font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                        {scoreboard.partnership.runs} ({scoreboard.partnership.balls})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* This Over 6-Ball Stamp Rail */}
+              <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-1">
+                <span
+                  className="shrink-0 font-fb-manic text-[11px] tracking-[0.16em]"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  THIS OVER
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {scoreboard.thisOver.length === 0 ? (
+                    <span className="text-xs italic" style={{ color: 'var(--text-secondary)' }}>
+                      New over starting...
+                    </span>
+                  ) : (
+                    scoreboard.thisOver.map((pill) => (
+                      <BallBadge
+                        key={pill.seq}
+                        pill={pill}
+                        isNew={newestOverBallSeq === pill.seq}
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

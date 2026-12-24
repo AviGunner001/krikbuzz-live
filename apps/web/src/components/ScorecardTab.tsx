@@ -14,8 +14,12 @@ export function ScorecardTab({ facts, isOfflineSnapshot, cachedAt }: ScorecardTa
   if (!facts || facts.innings.length === 0) {
     return (
       <div
-        className="border p-6 text-center text-sm"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+        className="border p-8 text-center text-sm"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+          color: 'var(--text-secondary)',
+        }}
       >
         Scorecard will appear once the first ball is bowled.
       </div>
@@ -27,22 +31,30 @@ export function ScorecardTab({ facts, isOfflineSnapshot, cachedAt }: ScorecardTa
     facts.innings[facts.innings.length - 1];
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="font-fb-display text-2xl sm:text-4xl text-[#f25f36] rough-edges">
+          SCORECARD &amp; INNINGS REEL
+        </h2>
+        <span className="fb-underline-cta font-fb-stamp text-sm sm:text-base tabular-nums">
+          {activeInn.battingTeam.toUpperCase()} INNINGS {activeInn.innings} • CRR {activeInn.runRate}
+        </span>
+      </div>
+
       {isOfflineSnapshot && (
-        <div className="bone-paper flex flex-wrap items-center justify-between gap-2 border-l-4 border-[#f25f36] px-3.5 py-2.5 text-xs font-bold text-[#1a1a1a]">
+        <div className="bone-paper flex flex-wrap items-center justify-between gap-2 border-l-4 border-[#f25f36] px-4 py-3 text-xs font-fb-manic text-[#1a1a1a]">
           <div className="flex items-center gap-2">
             <WifiOff className="h-4 w-4 shrink-0 text-[#f25f36]" />
-            <span>Offline Mode — Showing cached PWA scorecard snapshot</span>
+            <span>OFFLINE MODE — SHOWING CACHED PWA SCORECARD SNAPSHOT</span>
           </div>
           {cachedAt && (
-            <span className="font-fb-mono tabular-nums opacity-75">
+            <span className="font-fb-mono tabular-nums opacity-80">
               {new Date(cachedAt).toLocaleTimeString()}
             </span>
           )}
         </div>
       )}
 
-      {/* Innings Tabs */}
       {facts.innings.length > 1 && (
         <div className="grid grid-cols-2 gap-2">
           {facts.innings.map((inn) => {
@@ -52,12 +64,16 @@ export function ScorecardTab({ facts, isOfflineSnapshot, cachedAt }: ScorecardTa
                 key={inn.innings}
                 type="button"
                 onClick={() => setSelectedInnings(inn.innings)}
-                className={`fb-btn border px-3 py-2.5 text-xs font-bold uppercase tracking-wide tabular-nums ${
+                className={`fb-btn border-2 px-3 py-2.5 text-xs sm:text-sm font-fb-stamp tracking-wider tabular-nums cursor-pointer ${
                   active ? 'border-[#f25f36] bg-[#f25f36] text-[#1a1a1a]' : 'opacity-80 hover:opacity-100'
                 }`}
-                style={!active ? { backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' } : undefined}
+                style={
+                  !active
+                    ? { backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }
+                    : undefined
+                }
               >
-                {inn.battingTeam} · {inn.runs}/{inn.wickets} ({inn.overs})
+                {inn.battingTeam} · {inn.runs}/{inn.wickets} ({inn.overs} OV)
               </button>
             );
           })}
@@ -65,97 +81,80 @@ export function ScorecardTab({ facts, isOfflineSnapshot, cachedAt }: ScorecardTa
       )}
 
       {/* Batting Table */}
-      <section
-        className="overflow-hidden border"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 text-xs font-bold uppercase tracking-wider"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <span className="font-fb-stamp text-sm tracking-[0.12em]">
-            {activeInn.battingTeam} Batting
+      <section className="overflow-x-auto border-2 border-[var(--border-subtle)] bg-[#121010] text-[#faeed9]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 px-4 py-3 text-xs">
+          <span className="font-fb-stamp text-sm text-[#f25f36] tracking-[0.14em]">
+            {activeInn.battingTeam.toUpperCase()} BATTING
           </span>
-          <span className="font-fb-mono tabular-nums text-[#f25f36]">
+          <span className="font-fb-mono tabular-nums">
             {activeInn.runs}/{activeInn.wickets} ({activeInn.overs} ov · CRR {activeInn.runRate})
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead>
-              <tr
-                className="border-b text-[11px] uppercase tracking-wider"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                <th className="py-2 pl-4 pr-2 font-semibold">Batter</th>
-                <th className="px-2 py-2 text-right font-semibold">R</th>
-                <th className="px-2 py-2 text-right font-semibold">B</th>
-                <th className="px-2 py-2 text-right font-semibold">4s</th>
-                <th className="px-2 py-2 text-right font-semibold">6s</th>
-                <th className="py-2 pl-2 pr-4 text-right font-semibold">SR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeInn.battingCard.map((b) => (
-                <tr
-                  key={b.name}
-                  className="border-b last:border-b-0"
-                  style={{ borderColor: 'var(--border-subtle)' }}
-                >
-                  <td className="py-2.5 pl-4 pr-2">
-                    <div className="font-bold">
-                      {b.name}
-                      {!b.out && <span className="ml-1 text-[#f25f36]">*</span>}
-                    </div>
-                    <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+        <table className="w-full text-left text-xs sm:text-sm border-collapse tabular-nums">
+          <thead>
+            <tr className="border-b-2 border-[#f25f36] font-fb-stamp text-xs text-[#f25f36]">
+              <th className="py-3 px-4">BATTER</th>
+              <th className="py-3 px-2 hidden sm:table-cell">DISMISSAL</th>
+              <th className="py-3 px-2 text-right">R</th>
+              <th className="py-3 px-2 text-right">B</th>
+              <th className="py-3 px-2 text-right">4S</th>
+              <th className="py-3 px-2 text-right">6S</th>
+              <th className="py-3 px-4 text-right">SR</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {activeInn.battingCard.map((b) => (
+              <tr key={b.name}>
+                <td className="py-3 px-4">
+                  <div className="font-bold text-[#faeed9]">
+                    {b.name}
+                    {!b.out && <span className="ml-1 text-[#f25f36]">*</span>}
+                  </div>
+                  <div className="sm:hidden text-[11px] text-[#faeed9]/65">{b.dismissal}</div>
+                </td>
+                <td className="py-3 px-2 hidden sm:table-cell text-xs font-fb-manic text-[#f25f36]">
+                  {b.out ? (
+                    <span className="font-sans font-normal normal-case tracking-normal text-[#faeed9]/70">
                       {b.dismissal}
-                    </div>
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-fb-display">{b.runs}</td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
-                    {b.balls}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono">{b.fours}</td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono">{b.sixes}</td>
-                  <td className="py-2.5 pl-2 pr-4 text-right font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
-                    {b.strikeRate}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </span>
+                  ) : (
+                    'NOT OUT'
+                  )}
+                </td>
+                <td className="py-3 px-2 text-right font-fb-display text-base">{b.runs}</td>
+                <td className="py-3 px-2 text-right text-[#faeed9]/75 font-fb-mono">{b.balls}</td>
+                <td className="py-3 px-2 text-right font-fb-mono">{b.fours}</td>
+                <td className="py-3 px-2 text-right font-fb-mono">{b.sixes}</td>
+                <td className="py-3 px-4 text-right font-fb-mono text-[#faeed9]/80">{b.strikeRate}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs tabular-nums"
-          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
-        >
-          <span className="font-fb-stamp uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Extras
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-[#1a1817] px-4 py-2.5 text-xs tabular-nums">
+          <span className="font-fb-manic text-[#faeed9]/70">EXTRAS</span>
           <span className="font-fb-mono">
             <strong>{activeInn.extras.total}</strong>{' '}
-            <span style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[#faeed9]/70">
               (wd {activeInn.extras.wides}, nb {activeInn.extras.noBalls}, b {activeInn.extras.byes}, lb {activeInn.extras.legByes})
             </span>
           </span>
         </div>
       </section>
 
-      {/* Fall of Wickets */}
       {activeInn.fallOfWickets.length > 0 && (
         <section
           className="border p-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <h3
-            className="mb-2.5 font-fb-stamp text-xs font-bold uppercase tracking-[0.16em]"
+            className="mb-2.5 font-fb-manic text-xs tracking-[0.16em]"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Fall of Wickets
+            FALL OF WICKETS
           </h3>
-          <div className="flex flex-wrap gap-1.5 text-xs tabular-nums font-fb-mono">
+          <div className="flex flex-wrap gap-2 text-xs tabular-nums font-fb-mono">
             {activeInn.fallOfWickets.map((f) => (
               <span
                 key={f.wicketNumber}
@@ -173,53 +172,36 @@ export function ScorecardTab({ facts, isOfflineSnapshot, cachedAt }: ScorecardTa
       )}
 
       {/* Bowling Table */}
-      <section
-        className="overflow-hidden border"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div
-          className="border-b px-4 py-3 font-fb-stamp text-sm font-bold uppercase tracking-[0.12em]"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          {activeInn.bowlingTeam} Bowling
+      <section className="overflow-x-auto border-2 border-[var(--border-subtle)] bg-[#121010] text-[#faeed9]">
+        <div className="border-b border-white/15 px-4 py-3 font-fb-stamp text-sm text-[#f25f36] tracking-[0.14em]">
+          {activeInn.bowlingTeam.toUpperCase()} BOWLING
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead>
-              <tr
-                className="border-b text-[11px] uppercase tracking-wider"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                <th className="py-2 pl-4 pr-2 font-semibold">Bowler</th>
-                <th className="px-2 py-2 text-right font-semibold">O</th>
-                <th className="px-2 py-2 text-right font-semibold">M</th>
-                <th className="px-2 py-2 text-right font-semibold">R</th>
-                <th className="px-2 py-2 text-right font-semibold">W</th>
-                <th className="py-2 pl-2 pr-4 text-right font-semibold">Econ</th>
+        <table className="w-full text-left text-xs sm:text-sm border-collapse tabular-nums">
+          <thead>
+            <tr className="border-b-2 border-[#f25f36] font-fb-stamp text-xs text-[#f25f36]">
+              <th className="py-3 px-4">BOWLER</th>
+              <th className="py-3 px-2 text-right">O</th>
+              <th className="py-3 px-2 text-right">M</th>
+              <th className="py-3 px-2 text-right">R</th>
+              <th className="py-3 px-2 text-right">W</th>
+              <th className="py-3 px-4 text-right">ECON</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {activeInn.bowlingCard.map((bw) => (
+              <tr key={bw.name}>
+                <td className="py-3 px-4 font-bold">{bw.name}</td>
+                <td className="py-3 px-2 text-right font-fb-mono">{bw.overs}</td>
+                <td className="py-3 px-2 text-right font-fb-mono text-[#faeed9]/75">{bw.maidens}</td>
+                <td className="py-3 px-2 text-right font-fb-mono">{bw.runs}</td>
+                <td className="py-3 px-2 text-right font-fb-display text-base text-[#f25f36]">
+                  {bw.wickets}
+                </td>
+                <td className="py-3 px-4 text-right font-fb-mono text-[#faeed9]/80">{bw.economy}</td>
               </tr>
-            </thead>
-            <tbody>
-              {activeInn.bowlingCard.map((bw) => (
-                <tr
-                  key={bw.name}
-                  className="border-b last:border-b-0"
-                  style={{ borderColor: 'var(--border-subtle)' }}
-                >
-                  <td className="py-2.5 pl-4 pr-2 font-bold">{bw.name}</td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono">{bw.overs}</td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
-                    {bw.maidens}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-fb-mono">{bw.runs}</td>
-                  <td className="px-2 py-2.5 text-right font-fb-display text-[#f25f36]">{bw.wickets}</td>
-                  <td className="py-2.5 pl-2 pr-4 text-right font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
-                    {bw.economy}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </section>
     </div>
   );

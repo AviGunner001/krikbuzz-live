@@ -517,53 +517,19 @@ export function App() {
     return last.seq === newestBallSeq ? last.seq : null;
   }, [scoreboard, newestBallSeq]);
 
+  const latestSeq = balls.length > 0 ? balls[balls.length - 1].seq : undefined;
+
   return (
-    <div className="film-grain-canvas relative min-h-screen flex flex-col justify-between">
+    <div id="top" className="film-grain-canvas relative min-h-screen flex flex-col justify-between">
       {/* Global SVG Ink Distress Filter */}
-      <svg className="sr-only" width="0" height="0" aria-hidden="true">
+      <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
         <defs>
-          <filter id="roughEdgesLight">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.035"
-              numOctaves="2"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="1.6"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
+          <filter id="roughEdgesLight" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" result="noise" seed="7" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </defs>
       </svg>
-
-      {/* Rotated Side Gutter Rails (Desktop) */}
-      <aside
-        aria-hidden="true"
-        className="pointer-events-none fixed left-3 top-1/2 z-20 hidden -translate-y-1/2 xl:block"
-      >
-        <p
-          className="rail-text-left font-fb-stamp text-[11px] font-bold uppercase tracking-[0.26em]"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          - THE LATEST SCOREBOOK <span className="text-[#f25f36]">•</span> SEQ REPLAY GUARANTEED
-        </p>
-      </aside>
-
-      <aside
-        aria-hidden="true"
-        className="pointer-events-none fixed right-3 top-1/2 z-20 hidden -translate-y-1/2 xl:block"
-      >
-        <p
-          className="rail-text-right font-fb-stamp text-[11px] font-bold uppercase tracking-[0.26em]"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          * ANALOG ZINE <span className="text-[#f25f36]">+</span> REAL-TIME SOCKET OBSESSED
-        </p>
-      </aside>
 
       <div>
         <ScoreboardHeader
@@ -583,141 +549,194 @@ export function App() {
           newestOverBallSeq={newestOverBallSeq}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
+          latestSeq={latestSeq}
         />
 
-        {/* Assertive Wicket Alert Toast */}
-        <div aria-live="assertive" className="mx-auto max-w-4xl px-3 sm:px-5">
-          {wicketBanner && (
-            <div className="mt-3 border-l-4 border-[#f25f36] bg-[#f25f36]/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-[#f25f36] fb-panel-enter">
-              {wicketBanner}
-            </div>
-          )}
-        </div>
-
-        {/* Navigation Tab Bar */}
-        <nav className="mx-auto max-w-4xl px-3 pt-3 sm:px-5" aria-label="Match sections">
-          <div
-            role="tablist"
-            className="grid grid-cols-5 border p-1 gap-1"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        {/* Editorial Shell with Rotated Left/Right Gutter Rails */}
+        <div className="mx-auto max-w-[1440px] flex">
+          {/* Left Vertical Rotated Gutter Rail */}
+          <aside
+            className="hidden lg:flex w-12 xl:w-14 shrink-0 items-start justify-center pt-16 border-r select-none"
+            style={{ borderColor: 'var(--border-subtle)' }}
+            aria-hidden="true"
           >
-            {TABS.map((tab, idx) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  id={`tab-${tab.id}`}
-                  ref={(el) => {
-                    tabRefs.current[idx] = el;
-                  }}
-                  role="tab"
-                  aria-selected={active}
-                  aria-controls={`panel-${tab.id}`}
-                  tabIndex={active ? 0 : -1}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`fb-btn flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] ${
-                    active
-                      ? 'bg-[#f25f36] text-[#1a1a1a]'
-                      : 'opacity-75 hover:opacity-100 hover:text-[#f25f36]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
+            <div
+              className="sticky top-24 rail-text-left font-fb-manic text-[11px] tracking-[0.25em] whitespace-nowrap"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              - THE LATEST SCOREBOOK &nbsp;&nbsp; • &nbsp;&nbsp; SEQ REPLAY GUARANTEED
+            </div>
+          </aside>
+
+          {/* Main Asymmetric Content Column */}
+          <div className="flex-1 min-w-0">
+            {/* Assertive Wicket Alert Toast */}
+            <div aria-live="assertive" className="px-4 sm:px-8 lg:px-10">
+              {wicketBanner && (
+                <div className="mt-4 bone-paper border-l-4 border-[#f25f36] px-4 py-2.5 text-xs sm:text-sm font-fb-manic text-[#1a1a1a] fb-panel-enter">
+                  {wicketBanner}
+                </div>
+              )}
+            </div>
+
+            {/* Accessible Tab Bar */}
+            <nav className="px-4 sm:px-8 lg:px-10 pt-5" aria-label="Match sections">
+              <div
+                role="tablist"
+                className="grid grid-cols-5 border p-1 gap-1"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+              >
+                {TABS.map((tab, idx) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={`tab-${tab.id}`}
+                      ref={(el) => {
+                        tabRefs.current[idx] = el;
+                      }}
+                      role="tab"
+                      aria-selected={active}
+                      aria-controls={`panel-${tab.id}`}
+                      tabIndex={active ? 0 : -1}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`fb-btn flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-fb-stamp tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] cursor-pointer ${
+                        active
+                          ? 'bg-[#f25f36] text-[#1a1a1a]'
+                          : 'opacity-75 hover:opacity-100 hover:text-[#f25f36]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+
+            {/* Main Content Panel */}
+            <main
+              id={`panel-${activeTab}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${activeTab}`}
+              className="px-4 sm:px-8 lg:px-10 pt-6 pb-12"
+            >
+              <div key={activeTab} className="fb-panel-enter">
+                {activeTab === 'live' && (
+                  <LiveFeedTab
+                    balls={balls}
+                    summaries={summaries}
+                    loading={loading}
+                    newestBallSeq={newestBallSeq}
+                  />
+                )}
+
+                {activeTab === 'scorecard' && (
+                  <ScorecardTab
+                    facts={facts}
+                    isOfflineSnapshot={isOfflineSnapshot}
+                    cachedAt={cachedAt}
+                  />
+                )}
+
+                {activeTab === 'predict' && (
+                  <PredictTab
+                    scoreboard={scoreboard}
+                    user={auth.user}
+                    predictions={predictions}
+                    leaderboard={leaderboard}
+                    submitting={predictSubmitting}
+                    error={predictError}
+                    onSubmitPrediction={handlePredictionSubmit}
+                    onOpenAuth={() => setAuthModalOpen(true)}
+                  />
+                )}
+
+                {activeTab === 'chat' && (
+                  <ChatTab
+                    messages={chatMessages}
+                    user={auth.user}
+                    error={chatError}
+                    cooldownSec={chatCooldown}
+                    sending={chatSending}
+                    onSendMessage={handleSendChat}
+                    onOpenAuth={() => setAuthModalOpen(true)}
+                    onClearError={() => setChatError(null)}
+                  />
+                )}
+
+                {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
+              </div>
+            </main>
           </div>
-        </nav>
 
-        {/* Main Content Panel */}
-        <main
-          id={`panel-${activeTab}`}
-          role="tabpanel"
-          aria-labelledby={`tab-${activeTab}`}
-          className="mx-auto max-w-4xl px-3 pt-3.5 pb-10 sm:px-5"
-        >
-          <div key={activeTab} className="fb-panel-enter">
-            {activeTab === 'live' && (
-              <LiveFeedTab
-                balls={balls}
-                summaries={summaries}
-                loading={loading}
-                newestBallSeq={newestBallSeq}
-              />
-            )}
-
-            {activeTab === 'scorecard' && (
-              <ScorecardTab
-                facts={facts}
-                isOfflineSnapshot={isOfflineSnapshot}
-                cachedAt={cachedAt}
-              />
-            )}
-
-            {activeTab === 'predict' && (
-              <PredictTab
-                scoreboard={scoreboard}
-                user={auth.user}
-                predictions={predictions}
-                leaderboard={leaderboard}
-                submitting={predictSubmitting}
-                error={predictError}
-                onSubmitPrediction={handlePredictionSubmit}
-                onOpenAuth={() => setAuthModalOpen(true)}
-              />
-            )}
-
-            {activeTab === 'chat' && (
-              <ChatTab
-                messages={chatMessages}
-                user={auth.user}
-                error={chatError}
-                cooldownSec={chatCooldown}
-                sending={chatSending}
-                onSendMessage={handleSendChat}
-                onOpenAuth={() => setAuthModalOpen(true)}
-                onClearError={() => setChatError(null)}
-              />
-            )}
-
-            {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
-          </div>
-        </main>
+          {/* Right Vertical Rotated Gutter Rail */}
+          <aside
+            className="hidden lg:flex w-12 xl:w-14 shrink-0 items-start justify-center pt-16 border-l select-none"
+            style={{ borderColor: 'var(--border-subtle)' }}
+            aria-hidden="true"
+          >
+            <div
+              className="sticky top-24 rail-text-right font-fb-manic text-[11px] tracking-[0.25em] whitespace-nowrap"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              * ANALOG ZINE + REAL-TIME SOCKET OBSESSED
+            </div>
+          </aside>
+        </div>
       </div>
 
-      {/* Torn-Edge Bone-Paper Broadcast Footer */}
-      <footer className="torn-top-edge bone-paper border-t border-[#1a1a1a] px-4 pt-8 pb-6 mt-6">
-        <div className="mx-auto flex max-w-4xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="font-fb-stamp text-xs font-bold uppercase tracking-[0.2em] text-[#1a1a1a]/70">
-              MATCH CENTRE ISSUE / 24-BALL LIVE LOOP
-            </p>
-            <h2 className="rough-edges font-fb-display text-xl uppercase leading-none text-[#1a1a1a] sm:text-2xl mt-1">
-              WHERE PACE MEETS <span className="text-[#f25f36]">PRECISION.</span>
-            </h2>
-          </div>
+      {/* Torn-Edge Bone-Paper Footer (Matches Concept Prototype 1:1) */}
+      <footer className="mt-4">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14 pb-8 text-center">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="fb-underline-cta font-fb-display text-2xl sm:text-4xl text-[#f25f36] rough-edges cursor-pointer"
+          >
+            BACK TO LIVE SCOREBOARD
+          </button>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="fb-underline-cta font-fb-stamp text-xs font-bold uppercase tracking-[0.16em] text-[#1a1a1a]"
-            >
-              Back To Top
-            </button>
-            <div className="flex items-center gap-1.5" aria-label="Architecture stack badges">
-              {['WS', 'DO', 'AI', 'PWA'].map((tag) => (
+        <div className="bone-paper torn-top-edge pt-12 pb-8 px-5 sm:px-10 lg:px-16 text-center">
+          <div className="mx-auto max-w-4xl space-y-5">
+            <p className="font-fb-manic text-base sm:text-xl text-[#f25f36]">
+              <span className="strike-hand">MUMBAI × MELBOURNE</span>
+            </p>
+
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 font-fb-stamp text-lg sm:text-2xl text-[#1a1a1a]">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(t.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-[#f25f36] transition-colors cursor-pointer"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-center gap-3 pt-1" aria-label="Architecture stack badges">
+              {['WS', 'AI', 'DO', 'PWA'].map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#f25f36] font-fb-mono text-[10px] font-bold text-[#1a1a1a]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f25f36] font-fb-stamp text-xs text-[#faeed9]"
                 >
                   {tag}
                 </span>
               ))}
             </div>
+
+            <p className="font-fb-manic text-xs sm:text-sm text-[#f25f36]">
+              © 2026 KRIKBUZZ LIVE — REAL-TIME CRICKET MATCH CENTRE
+            </p>
           </div>
         </div>
       </footer>
