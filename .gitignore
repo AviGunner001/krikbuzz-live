@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+apps/api/data
+.env
+.DS_Store
+*.log
+*.tsbuildinfo
+coverage
+apps/web/dev-dist
