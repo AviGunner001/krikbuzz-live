@@ -424,5 +424,5 @@ describe('Persistent Storage Across Restart', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

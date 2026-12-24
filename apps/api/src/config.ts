@@ -1,4 +1,17 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootEnvPath = resolve(__dirname, '../../../.env');
+if (existsSync(rootEnvPath)) {
+  dotenv.config({ path: rootEnvPath });
+} else {
+  dotenv.config();
+}
+
+const defaultPgliteDir = resolve(__dirname, '../../../data/krikbuzz-pg');
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),
@@ -7,7 +20,7 @@ export const config = {
   enableSimulator: (process.env.ENABLE_SIMULATOR ?? 'true').toLowerCase() !== 'false',
   jwtSecret: process.env.JWT_SECRET ?? 'krikbuzz-dev-secret-change-in-production',
   databaseUrl: process.env.DATABASE_URL?.trim() || '',
-  pgliteDataDir: process.env.PGLITE_DATA_DIR?.trim() || './data/krikbuzz-pg',
+  pgliteDataDir: process.env.PGLITE_DATA_DIR?.trim() || defaultPgliteDir,
   redisUrl: process.env.REDIS_URL?.trim() || '',
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@krikbuzz.live',
   adminPassword: process.env.ADMIN_PASSWORD ?? 'AdminPass123!',
