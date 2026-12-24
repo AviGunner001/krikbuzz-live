@@ -29,10 +29,36 @@ export function checkDeterministicModeration(text: string): ModerationResult {
   return { allowed: true };
 }
 
-async function callLlm(systemPrompt: string, userPrompt: string, maxTokens = 240): Promise<string | null> {
+let llmCooldownUntilMs = 0;
+
+function parseRetryDelayMs(errText: string): number {
+  const secMatch = errText.match(/retry in\s+([\d.]+)s/i) ?? errText.match(/"retryDelay"\s*:\s*"(\d+)s"/i);
+  if (secMatch) {
+    const secs = Math.ceil(Number(secMatch[1]));
+    if (Number.isFinite(secs) && secs > 0) return Math.min(120_000, secs * 1000);
+  }
+  return 35_000;
+}
+
+function handleRateLimit(errText: string): void {
+  const delayMs = parseRetryDelayMs(errText);
+  const nextUntil = Date.now() + delayMs;
+  if (nextUntil > llmCooldownUntilMs) {
+    llmCooldownUntilMs = nextUntil;
+    console.warn(`[llm] Rate-limited (429); using deterministic fallback for ${Math.ceil(delayMs / 1000)}s`);
+  }
+}
+
+async function callLlm(
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens = 240,
+  timeoutMs = 8000,
+): Promise<string | null> {
   const provider = config.llmProvider;
   const apiKey = config.llmApiKey;
   if (!apiKey || provider === 'fallback') return null;
+  if (Date.now() < llmCooldownUntilMs) return null;
 
   try {
     if (provider === 'gemini') {
@@ -44,7 +70,7 @@ async function callLlm(systemPrompt: string, userPrompt: string, maxTokens = 240
         config: {
           maxOutputTokens: maxTokens,
           temperature: 0.2,
-          abortSignal: AbortSignal.timeout(4500),
+          abortSignal: AbortSignal.timeout(timeoutMs),
         },
       });
       return response.text?.trim() || null;
@@ -72,16 +98,26 @@ async function callLlm(systemPrompt: string, userPrompt: string, maxTokens = 240
         max_tokens: maxTokens,
         temperature: 0.2,
       }),
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
+    if (res.status === 429) {
+      handleRateLimit(await res.text().catch(() => ''));
+      return null;
+    }
     if (!res.ok) return null;
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
     };
     return data.choices?.[0]?.message?.content?.trim() || null;
   } catch (err) {
-    console.warn('[llm] call failed, falling back to deterministic mode:', err instanceof Error ? err.message : String(err));
+    const msg = err instanceof Error ? err.message : String(err);
+    const status = typeof err === 'object' && err !== null ? (err as { status?: number }).status : undefined;
+    if (status === 429 || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+      handleRateLimit(msg);
+      return null;
+    }
+    console.warn('[llm] call failed, falling back to deterministic mode:', msg);
     return null;
   }
 }

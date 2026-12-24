@@ -65,6 +65,7 @@ function percentile(sorted: number[], p: number): number {
 
 async function runVerification() {
   config.pgliteDataDir = 'memory';
+  config.llmProvider = 'fallback';
   const appBundle = await createAppServer();
   const { server, simulator, db, pubSub, chatLimiter } = appBundle;
 
