@@ -795,8 +795,18 @@ export class MatchRoom extends DurableObject<Env> {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    if (path === '/api/health' && request.method === 'GET') {
-      return jsonResponse({ status: 'ok' });
+    if (path === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
+      return request.method === 'HEAD'
+        ? new Response(null, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+              'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+            },
+          })
+        : jsonResponse({ status: 'ok' });
     }
 
     if (path === '/api/auth/signup' && request.method === 'POST') {
