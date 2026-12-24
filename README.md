@@ -6,6 +6,7 @@ Production-grade, mobile-first real-time cricket match centre featuring sub-seco
 
 ## Live Public Deployment
 
+- **GitHub Repository:** https://github.com/AviGunner001/krikbuzz-live
 - **Live Web App + API + WebSocket URL:** https://krikbuzz-live.collegesaathi.workers.dev (single-origin PWA UI, REST API, and `wss://` WebSocket hub — works in Incognito without login)
 - **Vercel Frontend PWA Mirror:** https://krikbuzz-live-web-psi.vercel.app (proxying `/api/*` and connecting WS to `wss://krikbuzz-live.collegesaathi.workers.dev`)
 - **Edge Persistence & Always-Live Simulator (`apps/worker`):** Cloudflare Workers + SQLite-backed Durable Object (`MatchRoom`) with Hibernating WebSockets and `alarm()` ticking every `2800ms`.
@@ -15,6 +16,8 @@ Production-grade, mobile-first real-time cricket match centre featuring sub-seco
 ## Quick Start (1-Command Local Dev)
 
 ```bash
+git clone https://github.com/AviGunner001/krikbuzz-live.git
+cd krikbuzz-live
 npm install && npm run dev
 ```
 
