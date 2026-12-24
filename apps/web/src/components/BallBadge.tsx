@@ -7,21 +7,21 @@ export function getBallBadgeClasses(item: {
   extraType: string;
 }): string {
   if (item.wicket) {
-    return 'bg-rose-500/20 text-rose-400 border-rose-500/50 font-bold';
+    return 'bg-[#f25f36] text-[#1a1a1a] border-[#f25f36] font-extrabold';
   }
   if (item.boundary === 6) {
-    return 'bg-amber-500/20 text-amber-300 border-amber-500/50 font-bold';
+    return 'bg-[#faeed9] text-[#1a1a1a] border-[#f25f36] font-extrabold';
   }
   if (item.boundary === 4) {
-    return 'bg-sky-500/20 text-sky-300 border-sky-500/50 font-bold';
+    return 'bg-[#f25f36]/15 text-[#f25f36] border-[#f25f36] font-extrabold';
   }
   if (item.extraType !== 'none') {
-    return 'bg-violet-500/20 text-violet-300 border-violet-500/45 font-semibold';
+    return 'border-dashed border-[#f25f36]/70 bg-[#eb663d]/15 font-bold';
   }
   if (item.runs === 0) {
-    return 'bg-slate-500/15 text-slate-400 border-slate-500/30';
+    return 'opacity-70 border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-medium';
   }
-  return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 font-semibold';
+  return 'border-[var(--border-strong)] bg-[var(--bg-elevated)] font-bold';
 }
 
 export function BallBadge({
@@ -41,7 +41,7 @@ export function BallBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-md border tabular-nums ${sizeClasses} ${colorClasses} ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-none border tabular-nums font-fb-mono transition-transform duration-200 ${sizeClasses} ${colorClasses} ${
         isNew ? 'animate-ball-pop' : ''
       }`}
     >

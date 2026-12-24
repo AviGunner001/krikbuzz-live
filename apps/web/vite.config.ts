@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'Krikbuzz Live — Real-Time Match Centre',
         short_name: 'Krikbuzz',
         description: 'Sub-second live cricket scores, ball-by-ball AI commentary, over predictions & fan chat.',
-        theme_color: '#0B0F14',
-        background_color: '#0B0F14',
+        theme_color: '#0a0909',
+        background_color: '#0a0909',
         display: 'standalone',
         start_url: '/',
         icons: [

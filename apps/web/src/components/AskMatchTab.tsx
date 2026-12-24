@@ -46,7 +46,6 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Voice Ask the Match state
   const speechSupported = Boolean(getSpeechRecognitionCtor());
   const [listening, setListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState('');
@@ -172,23 +171,23 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
   };
 
   return (
-    <div className="space-y-3">
-      <div
-        className="rounded-xl border p-3.5"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+    <div className="space-y-4">
+      <section className="bone-paper border-2 border-[#1a1a1a] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a1a1a]/20 pb-2.5 mb-2.5">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-bold">Ask the Match (Grounded AI)</h2>
+            <Sparkles className="h-4 w-4 text-[#f25f36]" />
+            <h2 className="font-fb-display text-base uppercase text-[#1a1a1a]">
+              Ask the Match (Grounded AI)
+            </h2>
           </div>
           <button
             type="button"
             onClick={() => setSpeakReplies((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium ${
-              speakReplies ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400' : 'opacity-65'
+            className={`fb-btn inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
+              speakReplies
+                ? 'border-[#1a1a1a] bg-[#f25f36] text-[#1a1a1a]'
+                : 'border-[#1a1a1a]/30 text-[#1a1a1a]/70'
             }`}
-            style={!speakReplies ? { borderColor: 'var(--border-subtle)' } : undefined}
             title="Toggle spoken voice answers"
           >
             <Volume2 className="h-3.5 w-3.5" />
@@ -196,20 +195,19 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
           </button>
         </div>
 
-        <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-xs text-[#1a1a1a]/75 mb-3">
           Answers are strictly computed from verified ball-by-ball facts. Unrecorded info (like weather or player age) is safely refused.
         </p>
 
         {/* Suggested 1-Tap Chips */}
-        <div className="flex flex-wrap gap-1.5 mb-3">
+        <div className="flex flex-wrap gap-1.5 mb-3.5">
           {SUGGESTED_CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
               disabled={asking}
               onClick={() => void submitQuestion(chip)}
-              className="rounded-full border px-2.5 py-1 text-xs font-medium transition hover:border-emerald-500/50 hover:text-emerald-300 disabled:opacity-50"
-              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+              className="fb-btn border border-[#1a1a1a]/30 bg-white/55 px-2.5 py-1 text-xs font-bold text-[#1a1a1a] hover:border-[#f25f36] hover:bg-[#f25f36] disabled:opacity-50"
             >
               {chip}
             </button>
@@ -217,22 +215,22 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
         </div>
 
         {voiceUnsupportedMsg && (
-          <div className="mb-2.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-300">
+          <div className="mb-2.5 border-l-4 border-[#1a1a1a] bg-[#1a1a1a]/10 px-3 py-2 text-xs font-medium text-[#1a1a1a]">
             {voiceUnsupportedMsg}
           </div>
         )}
 
         {listening && (
-          <div className="mb-2.5 flex items-center justify-between rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">
-            <span className="flex items-center gap-2 font-medium">
-              <span className="h-2 w-2 rounded-full bg-rose-400 animate-pulse" />
+          <div className="mb-2.5 flex items-center justify-between border-2 border-[#f25f36] bg-[#f25f36]/15 px-3 py-2 text-xs font-bold text-[#1a1a1a]">
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#f25f36] animate-pulse" />
               Listening... {voiceTranscript ? `"${voiceTranscript}"` : 'Speak your match question'}
             </span>
           </div>
         )}
 
         {error && (
-          <div className="mb-2.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-300">
+          <div className="mb-2.5 border-l-4 border-rose-700 bg-rose-600/15 px-3 py-2 text-xs font-bold text-rose-900">
             {error}
           </div>
         )}
@@ -244,16 +242,11 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
             onClick={toggleVoice}
             aria-label={listening ? 'Stop voice input' : 'Ask with voice'}
             title={speechSupported ? 'Ask the Match by voice' : 'Voice unsupported in this browser'}
-            className={`rounded-lg border p-2.5 transition ${
+            className={`fb-btn border-2 p-2.5 ${
               listening
-                ? 'border-rose-500 bg-rose-500/20 text-rose-400'
-                : 'hover:border-emerald-500/50'
+                ? 'border-[#f25f36] bg-[#f25f36] text-[#1a1a1a]'
+                : 'border-[#1a1a1a]/30 bg-white/60 text-[#1a1a1a] hover:border-[#f25f36]'
             }`}
-            style={
-              !listening
-                ? { backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }
-                : undefined
-            }
           >
             {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
           </button>
@@ -264,32 +257,33 @@ export function AskMatchTab({ matchId }: { matchId: string }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about batters, bowlers, overs, or toss..."
-            className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+            className="flex-1 border-2 border-[#1a1a1a]/25 bg-white/80 px-3 py-2 text-sm text-[#1a1a1a] placeholder:text-[#1a1a1a]/50 focus:border-[#f25f36] focus:outline-none"
           />
 
           <button
             type="submit"
             disabled={asking || !question.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-45"
+            className="fb-btn inline-flex items-center gap-1.5 bg-[#1a1a1a] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#faeed9] hover:bg-[#f25f36] hover:text-[#1a1a1a] disabled:opacity-45"
           >
             <Send className="h-3.5 w-3.5" />
             Ask
           </button>
         </form>
-      </div>
+      </section>
 
       {/* Q&A Transcript */}
       <div className="space-y-2.5">
         {[...entries].reverse().map((item) => (
           <div
             key={item.id}
-            className="rounded-xl border p-3.5 space-y-2"
+            className="fb-panel-enter border border-l-4 border-l-[#f25f36] p-4 space-y-2"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
-            <div className="text-xs font-semibold text-emerald-400">Q: {item.question}</div>
+            <div className="font-fb-stamp text-xs font-bold uppercase tracking-wider text-[#f25f36]">
+              Q: {item.question}
+            </div>
             {item.pending ? (
-              <div className="h-4 w-2/3 rounded bg-slate-700/40 animate-pulse" />
+              <div className="h-4 w-2/3 bg-[#f25f36]/20 animate-pulse" />
             ) : (
               <p className="text-sm leading-relaxed">{item.answer}</p>
             )}

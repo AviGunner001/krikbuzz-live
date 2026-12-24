@@ -2,54 +2,361 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f4f6f8;
-    --bg-surface: #ffffff;
-    --bg-elevated: #edf1f5;
-    --border-subtle: rgba(15, 23, 42, 0.1);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
+    --fb-flesh: #f25f36;
+    --fb-flesh-hot: #eb663d;
+    --fb-bone: #faeed9;
+    --fb-bone-deep: #efe1c6;
+    --fb-midnight: #1a1a1a;
+    --fb-black: #0a0909;
+
+    --bg-canvas: #faeed9;
+    --bg-surface: #fff8eb;
+    --bg-elevated: #f1e3c8;
+    --border-subtle: rgba(26, 26, 26, 0.2);
+    --border-strong: rgba(26, 26, 26, 0.45);
+    --text-primary: #1a1a1a;
+    --text-secondary: rgba(26, 26, 26, 0.68);
+    --accent-primary: #f25f36;
+
+    --ease-fb: cubic-bezier(0.333, 1, 0.666, 1);
+    --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dark {
-    --bg-canvas: #0b0f14;
-    --bg-surface: #121821;
-    --bg-elevated: #19222e;
-    --border-subtle: rgba(255, 255, 255, 0.09);
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
+    --bg-canvas: #0a0909;
+    --bg-surface: #131110;
+    --bg-elevated: #1b1715;
+    --border-subtle: rgba(250, 238, 217, 0.16);
+    --border-strong: rgba(250, 238, 217, 0.36);
+    --text-primary: #faeed9;
+    --text-secondary: rgba(250, 238, 217, 0.68);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Space Grotesk", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: clip;
+    transition: background-color 320ms var(--ease-fb), color 320ms var(--ease-fb);
   }
+
+  ::selection {
+    background-color: #f25f36;
+    color: #1a1a1a;
+  }
+}
+
+/* Typography helpers */
+.font-fb-display {
+  font-family: "Archivo Black", "Arial Black", Impact, "Helvetica Neue", sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-fb-stamp {
+  font-family: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-fb-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes ballPop {
+/* Scratched 16mm film canvas (dark) & warm paper stipple (light) */
+.film-grain-canvas {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(242, 95, 54, 0.09), transparent 44%),
+    radial-gradient(circle at 82% 84%, rgba(250, 238, 217, 0.04), transparent 50%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(250, 238, 217, 0.014) 0px,
+      rgba(250, 238, 217, 0.014) 1px,
+      transparent 1px,
+      transparent 17px
+    );
+}
+
+:root:not(.dark) .film-grain-canvas {
+  background-image:
+    radial-gradient(circle at 16% 10%, rgba(242, 95, 54, 0.09), transparent 46%),
+    radial-gradient(circle at 84% 88%, rgba(26, 26, 26, 0.04), transparent 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(26, 26, 26, 0.018) 0px,
+      rgba(26, 26, 26, 0.018) 1px,
+      transparent 1px,
+      transparent 22px
+    );
+}
+
+/* Bone aged paper & halftone Flesh print textures */
+.bone-paper {
+  background-color: #faeed9;
+  color: #1a1a1a;
+  background-image: radial-gradient(rgba(26, 26, 26, 0.05) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.halftone-flesh {
+  background-color: #eb663d;
+  color: #1a1a1a;
+  background-image: radial-gradient(rgba(26, 26, 26, 0.14) 1.25px, transparent 0);
+  background-size: 8px 8px;
+}
+
+/* Selective SVG displacement filter for monumental display stamps */
+.rough-edges {
+  filter: url(#roughEdgesLight);
+}
+
+.stroke-flesh {
+  -webkit-text-stroke: 1.5px #f25f36;
+  color: transparent;
+}
+
+/* Signature 0.2em thick vermilion rule CTA */
+.fb-underline-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 0.2em solid #f25f36;
+  padding-bottom: 0.22rem;
+  transition: transform 280ms var(--ease-fb), border-color 280ms var(--ease-fb), opacity 220ms var(--ease-fb);
+}
+
+.fb-underline-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-bottom-color: #ff7954;
+}
+
+.fb-underline-cta:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Slide-down torn Bone-paper navigation drawer */
+.torn-bottom-edge {
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% calc(100% - 14px),
+    95% calc(100% - 5px), 90% calc(100% - 13px), 84% calc(100% - 3px),
+    78% calc(100% - 12px), 71% calc(100% - 4px), 64% calc(100% - 14px),
+    57% calc(100% - 5px), 49% calc(100% - 13px), 41% calc(100% - 4px),
+    33% calc(100% - 14px), 25% calc(100% - 5px), 17% calc(100% - 13px),
+    9% calc(100% - 4px), 0% calc(100% - 11px)
+  );
+}
+
+.torn-top-edge {
+  clip-path: polygon(
+    0% 10px, 6% 3px, 13% 12px, 21% 2px, 29% 11px, 37% 3px,
+    45% 13px, 53% 4px, 62% 12px, 70% 2px, 79% 11px, 88% 3px,
+    95% 12px, 100% 5px, 100% 100%, 0% 100%
+  );
+}
+
+.torn-card-edge {
+  clip-path: polygon(
+    0% 5px, 4% 0%, 11% 6px, 20% 1px, 31% 5px, 44% 0%,
+    56% 5px, 69% 1px, 81% 6px, 91% 1px, 100% 5px,
+    100% calc(100% - 5px), 93% 100%, 82% calc(100% - 5px), 68% 100%,
+    54% calc(100% - 4px), 40% 100%, 26% calc(100% - 5px), 13% 100%,
+    4% calc(100% - 4px), 0% 100%
+  );
+}
+
+/* Menu drawer brush stroke fill sweep */
+.menu-link-item {
+  position: relative;
+  overflow: hidden;
+  transition: transform 280ms var(--ease-fb), color 240ms var(--ease-fb);
+}
+
+.menu-link-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #f25f36;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms var(--ease-fb);
+  z-index: 0;
+}
+
+.menu-link-item:hover::before,
+.menu-link-item:focus-visible::before,
+.menu-link-item[data-active="true"]::before {
+  transform: scaleX(1);
+}
+
+.menu-link-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Feature frame torn bottom-left notch reveal */
+.notch-reveal-card .notch-tag {
+  transition: transform 340ms var(--ease-fb), background-color 280ms var(--ease-fb);
+}
+
+.notch-reveal-card:hover .notch-tag {
+  transform: translateY(-3px);
+}
+
+/* Hand-drawn cross strikethrough for fixture stamps (MUMBAI x MELBOURNE) */
+.strike-hand {
+  position: relative;
+  display: inline-block;
+}
+
+.strike-hand::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 52%;
+  height: 2.5px;
+  background: #f25f36;
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+/* Vertical rotated side rails (desktop gutters) */
+.rail-text-left {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.rail-text-right {
+  writing-mode: vertical-rl;
+}
+
+/* Fluid panel, drawer & live delivery animations */
+@keyframes fbPanelEnter {
   0% {
-    transform: scale(0.75);
-    opacity: 0.4;
+    opacity: 0;
+    transform: translateY(10px);
   }
   100% {
-    transform: scale(1);
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fb-panel-enter {
+  animation: fbPanelEnter 320ms var(--ease-fb) both;
+}
+
+@keyframes fbDrawerSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fb-drawer-slide {
+  animation: fbDrawerSlide 420ms var(--ease-fb) both;
+}
+
+@keyframes fbModalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fb-modal-enter {
+  animation: fbModalEnter 280ms var(--ease-fb) both;
+}
+
+@keyframes fbDrawerRight {
+  0% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.fb-drawer-right {
+  animation: fbDrawerRight 340ms var(--ease-fb) both;
+}
+
+@keyframes ballPop {
+  0% {
+    transform: scale(0.84) translateY(-4px);
+    opacity: 0.35;
+    box-shadow: 0 0 0 0 rgba(242, 95, 54, 0.55);
+  }
+  65% {
+    transform: scale(1.06) translateY(0);
+    opacity: 1;
+    box-shadow: 0 0 0 6px rgba(242, 95, 54, 0);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(242, 95, 54, 0);
   }
 }
 
 .animate-ball-pop {
-  animation: ballPop 180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: ballPop 420ms var(--ease-fb);
 }
 
-/* Hide scrollbars on horizontal over strip while keeping scrollability */
+/* Interactive crisp lift for buttons */
+.fb-btn {
+  transition:
+    transform 220ms var(--ease-fb),
+    background-color 220ms var(--ease-fb),
+    border-color 220ms var(--ease-fb),
+    color 220ms var(--ease-fb),
+    opacity 200ms ease;
+}
+
+.fb-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.fb-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Hide scrollbars cleanly where horizontal ball strip scrolls */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Accessibility: respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

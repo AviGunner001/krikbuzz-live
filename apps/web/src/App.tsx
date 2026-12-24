@@ -518,123 +518,209 @@ export function App() {
   }, [scoreboard, newestBallSeq]);
 
   return (
-    <div className="min-h-screen pb-8">
-      <ScoreboardHeader
-        scoreboard={scoreboard}
-        connectionStatus={connectionStatus}
-        syncCount={syncCount}
-        simulatingOffline={simulatingOffline}
-        offlineCountdown={offlineCountdown}
-        onSimulateOffline={handleSimulateOffline}
-        wicketAlertsEnabled={wicketAlertsEnabled}
-        onToggleWicketAlerts={() => void handleToggleWicketAlerts()}
-        darkMode={darkMode}
-        onToggleTheme={() => setDarkMode((d) => !d)}
-        user={auth.user}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        onOpenAdmin={() => setAdminDrawerOpen(true)}
-        newestOverBallSeq={newestOverBallSeq}
-      />
+    <div className="film-grain-canvas relative min-h-screen flex flex-col justify-between">
+      {/* Global SVG Ink Distress Filter */}
+      <svg className="sr-only" width="0" height="0" aria-hidden="true">
+        <defs>
+          <filter id="roughEdgesLight">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.035"
+              numOctaves="2"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="1.6"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
 
-      {/* Assertive Wicket Alert Toast */}
-      <div aria-live="assertive" className="mx-auto max-w-3xl px-3 sm:px-4">
-        {wicketBanner && (
-          <div className="mt-2.5 rounded-xl border border-rose-500/50 bg-rose-500/20 px-3.5 py-2 text-xs font-bold text-rose-300 shadow-sm">
-            {wicketBanner}
+      {/* Rotated Side Gutter Rails (Desktop) */}
+      <aside
+        aria-hidden="true"
+        className="pointer-events-none fixed left-3 top-1/2 z-20 hidden -translate-y-1/2 xl:block"
+      >
+        <p
+          className="rail-text-left font-fb-stamp text-[11px] font-bold uppercase tracking-[0.26em]"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          - THE LATEST SCOREBOOK <span className="text-[#f25f36]">•</span> SEQ REPLAY GUARANTEED
+        </p>
+      </aside>
+
+      <aside
+        aria-hidden="true"
+        className="pointer-events-none fixed right-3 top-1/2 z-20 hidden -translate-y-1/2 xl:block"
+      >
+        <p
+          className="rail-text-right font-fb-stamp text-[11px] font-bold uppercase tracking-[0.26em]"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          * ANALOG ZINE <span className="text-[#f25f36]">+</span> REAL-TIME SOCKET OBSESSED
+        </p>
+      </aside>
+
+      <div>
+        <ScoreboardHeader
+          scoreboard={scoreboard}
+          connectionStatus={connectionStatus}
+          syncCount={syncCount}
+          simulatingOffline={simulatingOffline}
+          offlineCountdown={offlineCountdown}
+          onSimulateOffline={handleSimulateOffline}
+          wicketAlertsEnabled={wicketAlertsEnabled}
+          onToggleWicketAlerts={() => void handleToggleWicketAlerts()}
+          darkMode={darkMode}
+          onToggleTheme={() => setDarkMode((d) => !d)}
+          user={auth.user}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenAdmin={() => setAdminDrawerOpen(true)}
+          newestOverBallSeq={newestOverBallSeq}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+        />
+
+        {/* Assertive Wicket Alert Toast */}
+        <div aria-live="assertive" className="mx-auto max-w-4xl px-3 sm:px-5">
+          {wicketBanner && (
+            <div className="mt-3 border-l-4 border-[#f25f36] bg-[#f25f36]/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-[#f25f36] fb-panel-enter">
+              {wicketBanner}
+            </div>
+          )}
+        </div>
+
+        {/* Navigation Tab Bar */}
+        <nav className="mx-auto max-w-4xl px-3 pt-3 sm:px-5" aria-label="Match sections">
+          <div
+            role="tablist"
+            className="grid grid-cols-5 border p-1 gap-1"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            {TABS.map((tab, idx) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`tab-${tab.id}`}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls={`panel-${tab.id}`}
+                  tabIndex={active ? 0 : -1}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`fb-btn flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] ${
+                    active
+                      ? 'bg-[#f25f36] text-[#1a1a1a]'
+                      : 'opacity-75 hover:opacity-100 hover:text-[#f25f36]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+        </nav>
+
+        {/* Main Content Panel */}
+        <main
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+          className="mx-auto max-w-4xl px-3 pt-3.5 pb-10 sm:px-5"
+        >
+          <div key={activeTab} className="fb-panel-enter">
+            {activeTab === 'live' && (
+              <LiveFeedTab
+                balls={balls}
+                summaries={summaries}
+                loading={loading}
+                newestBallSeq={newestBallSeq}
+              />
+            )}
+
+            {activeTab === 'scorecard' && (
+              <ScorecardTab
+                facts={facts}
+                isOfflineSnapshot={isOfflineSnapshot}
+                cachedAt={cachedAt}
+              />
+            )}
+
+            {activeTab === 'predict' && (
+              <PredictTab
+                scoreboard={scoreboard}
+                user={auth.user}
+                predictions={predictions}
+                leaderboard={leaderboard}
+                submitting={predictSubmitting}
+                error={predictError}
+                onSubmitPrediction={handlePredictionSubmit}
+                onOpenAuth={() => setAuthModalOpen(true)}
+              />
+            )}
+
+            {activeTab === 'chat' && (
+              <ChatTab
+                messages={chatMessages}
+                user={auth.user}
+                error={chatError}
+                cooldownSec={chatCooldown}
+                sending={chatSending}
+                onSendMessage={handleSendChat}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onClearError={() => setChatError(null)}
+              />
+            )}
+
+            {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
+          </div>
+        </main>
       </div>
 
-      {/* Navigation Tab Bar */}
-      <nav className="mx-auto max-w-3xl px-3 pt-3 sm:px-4" aria-label="Match sections">
-        <div
-          role="tablist"
-          className="grid grid-cols-5 gap-1 rounded-xl border p-1"
-          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-        >
-          {TABS.map((tab, idx) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-${tab.id}`}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                role="tab"
-                aria-selected={active}
-                aria-controls={`panel-${tab.id}`}
-                tabIndex={active ? 0 : -1}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-400 ${
-                  active
-                    ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                    : 'opacity-75 hover:opacity-100'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{tab.label}</span>
-              </button>
-            );
-          })}
+      {/* Torn-Edge Bone-Paper Broadcast Footer */}
+      <footer className="torn-top-edge bone-paper border-t border-[#1a1a1a] px-4 pt-8 pb-6 mt-6">
+        <div className="mx-auto flex max-w-4xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-fb-stamp text-xs font-bold uppercase tracking-[0.2em] text-[#1a1a1a]/70">
+              MATCH CENTRE ISSUE / 24-BALL LIVE LOOP
+            </p>
+            <h2 className="rough-edges font-fb-display text-xl uppercase leading-none text-[#1a1a1a] sm:text-2xl mt-1">
+              WHERE PACE MEETS <span className="text-[#f25f36]">PRECISION.</span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="fb-underline-cta font-fb-stamp text-xs font-bold uppercase tracking-[0.16em] text-[#1a1a1a]"
+            >
+              Back To Top
+            </button>
+            <div className="flex items-center gap-1.5" aria-label="Architecture stack badges">
+              {['WS', 'DO', 'AI', 'PWA'].map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#f25f36] font-fb-mono text-[10px] font-bold text-[#1a1a1a]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </nav>
-
-      {/* Main Content Panel */}
-      <main
-        id={`panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${activeTab}`}
-        className="mx-auto max-w-3xl px-3 pt-3 sm:px-4"
-      >
-        {activeTab === 'live' && (
-          <LiveFeedTab
-            balls={balls}
-            summaries={summaries}
-            loading={loading}
-            newestBallSeq={newestBallSeq}
-          />
-        )}
-
-        {activeTab === 'scorecard' && (
-          <ScorecardTab
-            facts={facts}
-            isOfflineSnapshot={isOfflineSnapshot}
-            cachedAt={cachedAt}
-          />
-        )}
-
-        {activeTab === 'predict' && (
-          <PredictTab
-            scoreboard={scoreboard}
-            user={auth.user}
-            predictions={predictions}
-            leaderboard={leaderboard}
-            submitting={predictSubmitting}
-            error={predictError}
-            onSubmitPrediction={handlePredictionSubmit}
-            onOpenAuth={() => setAuthModalOpen(true)}
-          />
-        )}
-
-        {activeTab === 'chat' && (
-          <ChatTab
-            messages={chatMessages}
-            user={auth.user}
-            error={chatError}
-            cooldownSec={chatCooldown}
-            sending={chatSending}
-            onSendMessage={handleSendChat}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onClearError={() => setChatError(null)}
-          />
-        )}
-
-        {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
-      </main>
+      </footer>
 
       <AuthModal
         open={authModalOpen}

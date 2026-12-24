@@ -40,33 +40,44 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
       <aside
-        className="h-full w-full max-w-xs border-l p-4 flex flex-col gap-4 shadow-2xl"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        className="fb-drawer-right h-full w-full max-w-xs border-l-2 border-[#f25f36] p-4 flex flex-col gap-4 shadow-2xl"
+        style={{ backgroundColor: 'var(--bg-surface)' }}
         role="dialog"
         aria-label="Admin simulator controls"
       >
-        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
+        <div
+          className="flex items-center justify-between border-b pb-3"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center gap-2 font-fb-stamp text-sm font-bold uppercase tracking-[0.14em] text-[#f25f36]">
             <Shield className="h-4 w-4" />
             Admin Match Control
           </div>
-          <button type="button" onClick={onClose} aria-label="Close admin drawer" className="rounded p-1 hover:opacity-75">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close admin drawer"
+            className="p-1 hover:text-[#f25f36]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+          <div
+            className="font-fb-stamp text-xs font-bold uppercase tracking-[0.16em]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Inject Live Delivery
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+          <div className="grid grid-cols-2 gap-2 text-xs font-bold">
             <button
               type="button"
               disabled={busy}
               onClick={() => void trigger({ action: 'ball' }, 'Random ball bowled')}
-              className="col-span-2 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2.5 font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="fb-btn col-span-2 flex items-center justify-center gap-1.5 bg-[#f25f36] py-2.5 uppercase tracking-wider text-[#1a1a1a] disabled:opacity-50"
             >
               <Zap className="h-3.5 w-3.5" />
               Bowl Next Ball Now
@@ -75,7 +86,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ event: 'wicket' }, 'Wicket injected!')}
-              className="rounded-lg border border-rose-500/40 bg-rose-500/15 py-2 text-rose-300 hover:bg-rose-500/25"
+              className="fb-btn border border-[#f25f36] bg-[#f25f36]/15 py-2 text-[#f25f36] hover:bg-[#f25f36] hover:text-[#1a1a1a]"
             >
               Wicket (W)
             </button>
@@ -83,7 +94,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ event: 'six' }, 'Six injected!')}
-              className="rounded-lg border border-amber-500/40 bg-amber-500/15 py-2 text-amber-300 hover:bg-amber-500/25"
+              className="fb-btn bone-paper border border-[#1a1a1a] py-2 text-[#1a1a1a]"
             >
               Six (6)
             </button>
@@ -91,7 +102,8 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ event: 'four' }, 'Four injected!')}
-              className="rounded-lg border border-sky-500/40 bg-sky-500/15 py-2 text-sky-300 hover:bg-sky-500/25"
+              className="fb-btn border py-2 hover:border-[#f25f36]"
+              style={{ borderColor: 'var(--border-strong)' }}
             >
               Four (4)
             </button>
@@ -99,7 +111,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ event: 'wide' }, 'Wide injected!')}
-              className="rounded-lg border border-violet-500/40 bg-violet-500/15 py-2 text-violet-300 hover:bg-violet-500/25"
+              className="fb-btn border border-dashed border-[#f25f36]/75 py-2"
             >
               Wide (Wd)
             </button>
@@ -107,7 +119,10 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+          <div
+            className="font-fb-stamp text-xs font-bold uppercase tracking-[0.16em]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Simulator Pace
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
@@ -115,7 +130,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ action: 'pause' }, 'Simulator paused')}
-              className="flex items-center justify-center gap-1 rounded-lg border py-2"
+              className="fb-btn flex items-center justify-center gap-1 border py-2 hover:border-[#f25f36]"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <Pause className="h-3.5 w-3.5" />
@@ -125,7 +140,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ action: 'resume' }, 'Simulator resumed')}
-              className="flex items-center justify-center gap-1 rounded-lg border py-2"
+              className="fb-btn flex items-center justify-center gap-1 border py-2 hover:border-[#f25f36]"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <Play className="h-3.5 w-3.5" />
@@ -135,7 +150,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ action: 'speed', intervalMs: 1000 }, 'Speed set to 1.0s')}
-              className="flex items-center justify-center gap-1 rounded-lg border py-2 tabular-nums"
+              className="fb-btn flex items-center justify-center gap-1 border py-2 font-fb-mono tabular-nums hover:border-[#f25f36]"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <FastForward className="h-3.5 w-3.5" />
@@ -145,7 +160,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
               type="button"
               disabled={busy}
               onClick={() => void trigger({ action: 'speed', intervalMs: 2500 }, 'Speed set to 2.5s')}
-              className="flex items-center justify-center gap-1 rounded-lg border py-2 tabular-nums"
+              className="fb-btn flex items-center justify-center gap-1 border py-2 font-fb-mono tabular-nums hover:border-[#f25f36]"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               2.5s / ball
@@ -154,7 +169,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
         </div>
 
         {statusMsg && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">
+          <div className="bone-paper border-l-4 border-[#f25f36] px-3 py-2 text-xs font-bold text-[#1a1a1a]">
             {statusMsg}
           </div>
         )}

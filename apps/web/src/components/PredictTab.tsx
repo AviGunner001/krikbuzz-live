@@ -42,7 +42,6 @@ export function PredictTab({
   const inProgressBalls = scoreboard ? scoreboard.legalBalls % 6 : 0;
   const maxOvers = scoreboard?.oversPerInnings ?? 5;
 
-  // Prefer server-computed openPredictionOver; fallback checks whether an over is mid-progress
   const fallbackOpenOver = inProgressBalls > 0 ? completedOvers + 2 : completedOvers + 1;
   const openOver =
     scoreboard && scoreboard.openPredictionOver !== undefined
@@ -76,25 +75,27 @@ export function PredictTab({
 
   return (
     <div className="space-y-4">
-      {/* Prediction Card */}
-      <section
-        className="rounded-xl border p-4"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Bone-Paper Next-Over Challenge Card */}
+      <section className="bone-paper border-2 border-[#1a1a1a] p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#1a1a1a]/20 pb-3">
           <div>
-            <h2 className="text-sm font-bold">Next-Over Runs Challenge</h2>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <p className="font-fb-stamp text-[11px] font-bold uppercase tracking-[0.18em] text-[#f25f36]">
+              FAN WAGER DESK
+            </p>
+            <h2 className="font-fb-display text-lg uppercase leading-tight text-[#1a1a1a]">
+              Next-Over Runs Challenge
+            </h2>
+            <p className="mt-0.5 text-xs text-[#1a1a1a]/75">
               Exact match: +10 pts · Adjacent bucket: +3 pts · Opposite: 0 pts
             </p>
           </div>
 
           {isPredictable ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-400 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 bg-[#f25f36] px-2.5 py-1 font-fb-stamp text-xs font-bold uppercase tracking-wider text-[#1a1a1a] tabular-nums">
               Over {openOver} Open — Predict Runs
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-500/40 bg-slate-500/15 px-2.5 py-1 text-xs font-semibold text-slate-300">
+            <span className="inline-flex items-center gap-1.5 border border-[#1a1a1a]/40 bg-[#1a1a1a]/10 px-2.5 py-1 font-fb-stamp text-xs font-bold uppercase tracking-wider text-[#1a1a1a]">
               <Lock className="h-3 w-3" />
               Innings Window Closed
             </span>
@@ -102,24 +103,26 @@ export function PredictTab({
         </div>
 
         {error && (
-          <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-300">
+          <div className="mt-3 border-l-4 border-rose-700 bg-rose-600/15 px-3 py-2 text-xs font-bold text-rose-900">
             {error}
           </div>
         )}
 
         {existingForOpen ? (
-          <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-3 text-xs">
-            <div className="flex items-center gap-2 font-semibold text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-2 border-[#1a1a1a] bg-[#f25f36]/15 px-3.5 py-3 text-xs text-[#1a1a1a]">
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 className="h-4 w-4 text-[#f25f36]" />
               <span>
                 Locked for Innings {existingForOpen.innings}, Over {existingForOpen.over}:{' '}
-                <strong className="tabular-nums">{existingForOpen.bucket} runs</strong>
+                <strong className="font-fb-display uppercase tabular-nums">
+                  {existingForOpen.bucket} runs
+                </strong>
               </span>
             </div>
-            <span style={{ color: 'var(--text-secondary)' }}>Resolves at end of over</span>
+            <span className="font-fb-mono text-[11px] opacity-75">Resolves at end of over</span>
           </div>
         ) : (
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {BUCKETS.map((b) => {
               const isChosen = selectedBucket === b.value && submitting;
               return (
@@ -129,21 +132,14 @@ export function PredictTab({
                   disabled={!isPredictable || submitting}
                   onClick={() => void handleBucketActivate(b.value)}
                   onKeyDown={(e) => handleKeyDown(e, b.value)}
-                  className={`flex flex-col items-center justify-center rounded-xl border px-2 py-3 text-center transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-45 ${
+                  className={`fb-btn flex flex-col items-center justify-center border-2 px-3 py-3.5 text-center focus:outline-none focus:ring-2 focus:ring-[#f25f36] disabled:opacity-45 ${
                     isChosen
-                      ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                      : 'hover:border-emerald-500/50'
+                      ? 'border-[#1a1a1a] bg-[#f25f36] text-[#1a1a1a]'
+                      : 'border-[#1a1a1a]/30 bg-white/45 text-[#1a1a1a] hover:border-[#f25f36] hover:bg-[#f25f36]/15'
                   }`}
-                  style={
-                    !isChosen
-                      ? { backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }
-                      : undefined
-                  }
                 >
-                  <span className="text-sm font-bold tabular-nums">{b.label}</span>
-                  <span className="mt-0.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                    {b.hint}
-                  </span>
+                  <span className="font-fb-display text-base uppercase tabular-nums">{b.label}</span>
+                  <span className="mt-0.5 text-[11px] font-medium opacity-75">{b.hint}</span>
                 </button>
               );
             })}
@@ -151,12 +147,12 @@ export function PredictTab({
         )}
 
         {!user && (
-          <div className="mt-3 flex items-center justify-between rounded-lg border px-3 py-2 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Sign in to lock predictions and join the leaderboard.</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[#1a1a1a]/25 bg-white/35 px-3 py-2 text-xs text-[#1a1a1a]">
+            <span>Sign in to lock predictions and join the leaderboard.</span>
             <button
               type="button"
               onClick={onOpenAuth}
-              className="font-semibold text-emerald-400 hover:underline"
+              className="fb-underline-cta font-fb-stamp text-xs font-bold uppercase tracking-wider text-[#1a1a1a]"
             >
               Sign In
             </button>
@@ -167,37 +163,43 @@ export function PredictTab({
       {/* Past Prediction Results */}
       {predictions.length > 0 && (
         <section
-          className="rounded-xl border p-3.5"
+          className="border p-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
-          <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            <Award className="h-3.5 w-3.5 text-emerald-400" />
+          <h3
+            className="mb-2.5 flex items-center gap-1.5 font-fb-stamp text-xs font-bold uppercase tracking-[0.16em]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <Award className="h-3.5 w-3.5 text-[#f25f36]" />
             Your Predictions
           </h3>
           <div className="space-y-1.5 text-xs tabular-nums">
             {predictions.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between rounded-lg border px-3 py-2"
+                className="flex items-center justify-between border px-3 py-2"
                 style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
               >
                 <span>
-                  Inn {p.innings} · Over {p.over} · Pick: <strong>{p.bucket}</strong>
+                  Inn {p.innings} · Over {p.over} · Pick:{' '}
+                  <strong className="font-fb-mono">{p.bucket}</strong>
                 </span>
                 {p.resolved ? (
                   <span
-                    className={`rounded-md px-2 py-0.5 font-bold ${
+                    className={`px-2 py-0.5 font-fb-mono font-bold ${
                       p.outcome === 'exact'
-                        ? 'bg-emerald-500/20 text-emerald-400'
+                        ? 'bg-[#f25f36] text-[#1a1a1a]'
                         : p.outcome === 'adjacent'
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-slate-500/20 text-slate-400'
+                          ? 'bg-[#faeed9] text-[#1a1a1a]'
+                          : 'border border-[var(--border-subtle)] opacity-70'
                     }`}
                   >
                     Actual {p.actualRuns} · +{p.points} pts
                   </span>
                 ) : (
-                  <span style={{ color: 'var(--text-secondary)' }}>Pending</span>
+                  <span className="font-fb-mono" style={{ color: 'var(--text-secondary)' }}>
+                    Pending
+                  </span>
                 )}
               </div>
             ))}
@@ -207,36 +209,39 @@ export function PredictTab({
 
       {/* Live Leaderboard */}
       <section
-        className="overflow-hidden rounded-xl border"
+        className="overflow-hidden border"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div
-          className="flex items-center justify-between border-b px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider"
+          className="flex items-center justify-between border-b px-4 py-3 text-xs font-bold uppercase tracking-wider"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <span className="flex items-center gap-1.5">
-            <Trophy className="h-3.5 w-3.5 text-amber-400" />
+          <span className="flex items-center gap-1.5 font-fb-stamp text-sm tracking-[0.12em]">
+            <Trophy className="h-4 w-4 text-[#f25f36]" />
             Live Prediction Leaderboard
           </span>
-          <span className="tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+          <span className="font-fb-mono tabular-nums" style={{ color: 'var(--text-secondary)' }}>
             {leaderboard.length} fan{leaderboard.length !== 1 ? 's' : ''}
           </span>
         </div>
 
         {leaderboard.length === 0 ? (
-          <div className="p-5 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="p-6 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
             No predictions scored yet. Pick the next over to claim #1!
           </div>
         ) : (
           <table className="w-full text-left text-xs tabular-nums">
             <thead>
-              <tr className="border-b text-[11px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                <th className="py-2 pl-3.5 pr-2 font-semibold">#</th>
-                <th className="px-2 py-2 font-semibold">Fan</th>
-                <th className="px-2 py-2 text-right font-semibold">Exact</th>
-                <th className="px-2 py-2 text-right font-semibold">Near</th>
-                <th className="px-2 py-2 text-right font-semibold">Acc</th>
-                <th className="py-2 pl-2 pr-3.5 text-right font-semibold">Pts</th>
+              <tr
+                className="border-b text-[11px] uppercase tracking-wider"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <th className="py-2.5 pl-4 pr-2 font-semibold">#</th>
+                <th className="px-2 py-2.5 font-semibold">Fan</th>
+                <th className="px-2 py-2.5 text-right font-semibold">Exact</th>
+                <th className="px-2 py-2.5 text-right font-semibold">Near</th>
+                <th className="px-2 py-2.5 text-right font-semibold">Acc</th>
+                <th className="py-2.5 pl-2 pr-4 text-right font-semibold">Pts</th>
               </tr>
             </thead>
             <tbody>
@@ -244,23 +249,32 @@ export function PredictTab({
                 <tr
                   key={row.userId}
                   className={`border-b last:border-b-0 ${
-                    user?.id === row.userId ? 'bg-emerald-500/10' : ''
+                    user?.id === row.userId ? 'bg-[#f25f36]/12' : ''
                   }`}
                   style={{ borderColor: 'var(--border-subtle)' }}
                 >
-                  <td className="py-2 pl-3.5 pr-2 font-bold">{idx + 1}</td>
-                  <td className="px-2 py-2 font-semibold truncate max-w-[140px]">
+                  <td className="py-2.5 pl-4 pr-2">
+                    <span className="inline-flex h-5 w-5 items-center justify-center bg-[#f25f36] font-fb-mono text-[11px] font-bold text-[#1a1a1a]">
+                      {idx + 1}
+                    </span>
+                  </td>
+                  <td className="px-2 py-2.5 font-bold truncate max-w-[140px]">
                     {row.name}
                     {user?.id === row.userId && (
-                      <span className="ml-1.5 text-[10px] text-emerald-400">(You)</span>
+                      <span className="ml-1.5 text-[10px] font-bold uppercase text-[#f25f36]">
+                        (You)
+                      </span>
                     )}
                   </td>
-                  <td className="px-2 py-2 text-right">{row.exactHits}</td>
-                  <td className="px-2 py-2 text-right">{row.nearHits}</td>
-                  <td className="px-2 py-2 text-right" style={{ color: 'var(--text-secondary)' }}>
+                  <td className="px-2 py-2.5 text-right font-fb-mono">{row.exactHits}</td>
+                  <td className="px-2 py-2.5 text-right font-fb-mono">{row.nearHits}</td>
+                  <td
+                    className="px-2 py-2.5 text-right font-fb-mono"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     {row.accuracy}%
                   </td>
-                  <td className="py-2 pl-2 pr-3.5 text-right font-extrabold text-emerald-400">
+                  <td className="py-2.5 pl-2 pr-4 text-right font-fb-display text-sm text-[#f25f36]">
                     {row.totalPoints}
                   </td>
                 </tr>
