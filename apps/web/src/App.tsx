@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Activity,
   BarChart3,
@@ -34,12 +34,25 @@ import type {
 } from './types';
 import { ScoreboardHeader, type ConnectionStatus } from './components/ScoreboardHeader';
 import { LiveFeedTab } from './components/LiveFeedTab';
-import { ScorecardTab } from './components/ScorecardTab';
-import { PredictTab } from './components/PredictTab';
-import { ChatTab } from './components/ChatTab';
-import { AskMatchTab } from './components/AskMatchTab';
-import { AuthModal } from './components/AuthModal';
-import { AdminDrawer } from './components/AdminDrawer';
+
+const ScorecardTab = lazy(() =>
+  import('./components/ScorecardTab').then((m) => ({ default: m.ScorecardTab })),
+);
+const PredictTab = lazy(() =>
+  import('./components/PredictTab').then((m) => ({ default: m.PredictTab })),
+);
+const ChatTab = lazy(() =>
+  import('./components/ChatTab').then((m) => ({ default: m.ChatTab })),
+);
+const AskMatchTab = lazy(() =>
+  import('./components/AskMatchTab').then((m) => ({ default: m.AskMatchTab })),
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal })),
+);
+const AdminDrawer = lazy(() =>
+  import('./components/AdminDrawer').then((m) => ({ default: m.AdminDrawer })),
+);
 
 type TabId = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
@@ -53,19 +66,41 @@ const TABS: { id: TabId; label: string; icon: typeof Activity }[] = [
 
 const MATCH_ID = 'demo';
 
+interface PrefetchBag {
+  matches?: Promise<{ matches: MatchOverview[] } | null>;
+  balls?: Promise<{ balls: BallEvent[] } | null>;
+}
+
+function scheduleIdleWork(fn: () => void) {
+  const w = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(fn, { timeout: 1000 });
+  } else {
+    window.setTimeout(fn, 150);
+  }
+}
+
+function prefetchTabChunk(tab: TabId) {
+  if (tab === 'scorecard') void import('./components/ScorecardTab');
+  else if (tab === 'predict') void import('./components/PredictTab');
+  else if (tab === 'chat') void import('./components/ChatTab');
+  else if (tab === 'ask') void import('./components/AskMatchTab');
+}
+
 export function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('live');
+  const activeTabRef = useRef<TabId>('live');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Auth state
   const [auth, setAuth] = useState<{ token: string | null; user: User | null }>(() =>
     getStoredAuth(),
   );
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminDrawerOpen, setAdminDrawerOpen] = useState(false);
 
-  // Match & stream state
   const [loading, setLoading] = useState(true);
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [scoreboard, setScoreboard] = useState<ScoreboardSnapshot | null>(null);
@@ -74,30 +109,27 @@ export function App() {
   const [isOfflineSnapshot, setIsOfflineSnapshot] = useState(false);
   const [cachedAt, setCachedAt] = useState<string | null>(null);
 
-  // WS & offline replay demo state
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const [syncCount, setSyncCount] = useState(0);
   const [simulatingOffline, setSimulatingOffline] = useState(false);
   const [offlineCountdown, setOfflineCountdown] = useState(0);
   const [newestBallSeq, setNewestBallSeq] = useState<number | null>(null);
 
-  // Wicket alerts
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
   const [wicketBanner, setWicketBanner] = useState<string | null>(null);
 
-  // Predictions & Leaderboard
   const [predictions, setPredictions] = useState<PredictionRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [predictSubmitting, setPredictSubmitting] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
 
-  // Fan Chat
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatCooldown, setChatCooldown] = useState(0);
   const [chatSending, setChatSending] = useState(false);
 
   const lastSeqRef = useRef<number>(0);
+  const lastFactsSyncAtRef = useRef<number>(0);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const disposedRef = useRef(false);
@@ -108,6 +140,10 @@ export function App() {
   const refreshPredictionsRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
     wicketAlertsRef.current = wicketAlertsEnabled;
   }, [wicketAlertsEnabled]);
 
@@ -115,7 +151,6 @@ export function App() {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
-  // Cooldown timer for chat 429
   useEffect(() => {
     if (chatCooldown <= 0) return;
     const t = setTimeout(() => setChatCooldown((s) => Math.max(0, s - 1)), 1000);
@@ -127,11 +162,12 @@ export function App() {
       const data = await apiFetch<{ matches: MatchOverview[] }>('/api/matches');
       const demo = data.matches.find((m) => m.id === MATCH_ID) ?? data.matches[0];
       if (!demo) return;
+      lastFactsSyncAtRef.current = Date.now();
       setScoreboard(demo.scoreboard);
       setFacts(demo.facts);
       setSummaries(demo.inningsSummaries ?? []);
       setIsOfflineSnapshot(false);
-      saveScorecardCache(MATCH_ID, demo.facts, demo.scoreboard);
+      scheduleIdleWork(() => saveScorecardCache(MATCH_ID, demo.facts, demo.scoreboard));
     } catch {
       const cached = loadScorecardCache(MATCH_ID);
       if (cached) {
@@ -142,6 +178,13 @@ export function App() {
       }
     }
   }, []);
+
+  // Keep Scorecard data crisp immediately when opening Scorecard tab
+  useEffect(() => {
+    if (activeTab === 'scorecard' && Date.now() - lastFactsSyncAtRef.current > 2500) {
+      void refreshMatchState();
+    }
+  }, [activeTab, refreshMatchState]);
 
   const refreshPredictions = useCallback(async () => {
     try {
@@ -170,7 +213,6 @@ export function App() {
     refreshPredictionsRef.current = refreshPredictions;
   }, [refreshPredictions]);
 
-  // Initial hydration + WebSocket startup (avoids concurrent seq=0 race)
   useEffect(() => {
     let active = true;
     disposedRef.current = false;
@@ -178,20 +220,28 @@ export function App() {
     const loadInitial = async () => {
       setLoading(true);
       try {
-        const [matchRes, ballsRes, chatRes] = await Promise.all([
-          apiFetch<{ matches: MatchOverview[] }>('/api/matches'),
-          apiFetch<{ balls: BallEvent[] }>(`/api/matches/${MATCH_ID}/balls?since=0`),
-          apiFetch<{ messages: ChatMessage[] }>(`/api/matches/${MATCH_ID}/chat`),
-        ]);
+        const w = window as unknown as { __KB_PREFETCH__?: PrefetchBag };
+        const pre = w.__KB_PREFETCH__;
+        delete w.__KB_PREFETCH__;
+
+        const matchesPromise = (pre?.matches ?? Promise.resolve(null)).then(
+          (res) => res ?? apiFetch<{ matches: MatchOverview[] }>('/api/matches'),
+        );
+        const ballsPromise = (pre?.balls ?? Promise.resolve(null)).then(
+          (res) => res ?? apiFetch<{ balls: BallEvent[] }>(`/api/matches/${MATCH_ID}/balls?since=0`),
+        );
+
+        const [matchRes, ballsRes] = await Promise.all([matchesPromise, ballsPromise]);
         if (!active) return;
 
         const demo = matchRes.matches.find((m) => m.id === MATCH_ID) ?? matchRes.matches[0];
         if (demo) {
+          lastFactsSyncAtRef.current = Date.now();
           setScoreboard(demo.scoreboard);
           setFacts(demo.facts);
           setSummaries(demo.inningsSummaries ?? []);
           setIsOfflineSnapshot(false);
-          saveScorecardCache(MATCH_ID, demo.facts, demo.scoreboard);
+          scheduleIdleWork(() => saveScorecardCache(MATCH_ID, demo.facts, demo.scoreboard));
         }
 
         const initialBalls = ballsRes.balls;
@@ -203,8 +253,16 @@ export function App() {
           }
         }
 
-        setChatMessages(chatRes.messages);
-        await refreshPredictions();
+        // Hydrate secondary tabs (chat + predictions) asynchronously so Live Feed renders without main-thread contention
+        scheduleIdleWork(() => {
+          if (!active) return;
+          void apiFetch<{ messages: ChatMessage[] }>(`/api/matches/${MATCH_ID}/chat`)
+            .then((chatRes) => {
+              if (active) setChatMessages(chatRes.messages);
+            })
+            .catch(() => {});
+          void refreshPredictions();
+        });
       } catch {
         if (!active) return;
         const cached = loadScorecardCache(MATCH_ID);
@@ -237,15 +295,17 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Refresh user predictions when auth token changes
   useEffect(() => {
     void refreshPredictions();
   }, [refreshPredictions]);
 
-  // WebSocket connect with Reconnect Replay Protocol
   const connectWs = useCallback(() => {
     if (disposedRef.current || simulatingOfflineRef.current) return;
-    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+    if (
+      wsRef.current &&
+      (wsRef.current.readyState === WebSocket.OPEN ||
+        wsRef.current.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
     if (reconnectTimerRef.current !== null) {
@@ -272,7 +332,6 @@ export function App() {
 
     ws.onopen = () => {
       if (reconnectingFromOfflineRef.current) {
-        // Give a brief window for missed balls to arrive in replay
         setTimeout(() => {
           reconnectingFromOfflineRef.current = false;
           if (replayBatchCountRef.current > 0) {
@@ -303,7 +362,6 @@ export function App() {
           setNewestBallSeq(b.seq);
           setScoreboard(b.scoreboard);
           setBalls((prev) => {
-            // If cycle changed, reset visible ball list cleanly to new cycle
             const sameCycle = prev.length === 0 || prev[prev.length - 1].cycle === b.cycle;
             if (!sameCycle) {
               setSummaries([]);
@@ -313,8 +371,15 @@ export function App() {
             return [...base, b].slice(-120);
           });
 
-          // Refresh full scorecard facts smoothly
-          void refreshMatchState();
+          // Throttle heavy full-facts refetch to over ends, scorecard viewing, or >= 12s interval
+          const now = Date.now();
+          const shouldSyncFacts =
+            activeTabRef.current === 'scorecard' ||
+            (b.legalBall && b.ballInOver === 6) ||
+            now - lastFactsSyncAtRef.current > 12000;
+          if (shouldSyncFacts) {
+            void refreshMatchState();
+          }
         } else if (event.type === 'commentary') {
           setBalls((prev) =>
             prev.map((b) =>
@@ -338,7 +403,6 @@ export function App() {
         } else if (event.type === 'chat') {
           setChatMessages((prev) => {
             if (prev.some((m) => m.id === event.message.id)) return prev;
-            // Remove matching optimistic entry if present
             const filtered = prev.filter(
               (m) =>
                 !(
@@ -372,7 +436,6 @@ export function App() {
     };
   }, [refreshMatchState]);
 
-  // Browser online/offline listeners for PWA scorecard banner
   useEffect(() => {
     const onOffline = () => {
       setConnectionStatus('offline');
@@ -478,7 +541,6 @@ export function App() {
       });
       return true;
     } catch (err) {
-      // Remove optimistic message on rejection (422 moderation / 429 rate limit)
       setChatMessages((prev) => prev.filter((m) => m.id !== tempId));
       if (err instanceof ApiError) {
         if (err.status === 429) {
@@ -521,16 +583,6 @@ export function App() {
 
   return (
     <div id="top" className="film-grain-canvas relative min-h-screen flex flex-col justify-between">
-      {/* Global SVG Ink Distress Filter */}
-      <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
-        <defs>
-          <filter id="roughEdgesLight" x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" result="noise" seed="7" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </defs>
-      </svg>
-
       <div>
         <ScoreboardHeader
           scoreboard={scoreboard}
@@ -549,12 +601,20 @@ export function App() {
           newestOverBallSeq={newestOverBallSeq}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
+          onPrefetchTab={prefetchTabChunk}
           latestSeq={latestSeq}
         />
 
-        {/* Editorial Shell with Rotated Left/Right Gutter Rails */}
+        {/* Fixed non-shifting Wicket Alert Toast */}
+        <div aria-live="assertive" className="fixed bottom-5 right-4 z-50 max-w-sm pointer-events-none">
+          {wicketBanner && (
+            <div className="pointer-events-auto bone-paper border-2 border-[#1a1a1a] border-l-4 border-l-[#f25f36] px-4 py-3 text-xs sm:text-sm font-fb-manic text-[#1a1a1a] shadow-2xl fb-panel-enter">
+              {wicketBanner}
+            </div>
+          )}
+        </div>
+
         <div className="mx-auto max-w-[1440px] flex">
-          {/* Left Vertical Rotated Gutter Rail */}
           <aside
             className="hidden lg:flex w-12 xl:w-14 shrink-0 items-start justify-center pt-16 border-r select-none"
             style={{ borderColor: 'var(--border-subtle)' }}
@@ -568,18 +628,7 @@ export function App() {
             </div>
           </aside>
 
-          {/* Main Asymmetric Content Column */}
           <div className="flex-1 min-w-0">
-            {/* Assertive Wicket Alert Toast */}
-            <div aria-live="assertive" className="px-4 sm:px-8 lg:px-10">
-              {wicketBanner && (
-                <div className="mt-4 bone-paper border-l-4 border-[#f25f36] px-4 py-2.5 text-xs sm:text-sm font-fb-manic text-[#1a1a1a] fb-panel-enter">
-                  {wicketBanner}
-                </div>
-              )}
-            </div>
-
-            {/* Accessible Tab Bar */}
             <nav className="px-4 sm:px-8 lg:px-10 pt-5" aria-label="Match sections">
               <div
                 role="tablist"
@@ -601,6 +650,8 @@ export function App() {
                       aria-controls={`panel-${tab.id}`}
                       tabIndex={active ? 0 : -1}
                       type="button"
+                      onMouseEnter={() => prefetchTabChunk(tab.id)}
+                      onFocus={() => prefetchTabChunk(tab.id)}
                       onClick={() => setActiveTab(tab.id)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
                       className={`fb-btn flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-fb-stamp tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] cursor-pointer ${
@@ -617,12 +668,11 @@ export function App() {
               </div>
             </nav>
 
-            {/* Main Content Panel */}
             <main
               id={`panel-${activeTab}`}
               role="tabpanel"
               aria-labelledby={`tab-${activeTab}`}
-              className="px-4 sm:px-8 lg:px-10 pt-6 pb-12"
+              className="px-4 sm:px-8 lg:px-10 pt-6 pb-12 min-h-[520px]"
             >
               <div key={activeTab} className="fb-panel-enter">
                 {activeTab === 'live' && (
@@ -634,46 +684,62 @@ export function App() {
                   />
                 )}
 
-                {activeTab === 'scorecard' && (
-                  <ScorecardTab
-                    facts={facts}
-                    isOfflineSnapshot={isOfflineSnapshot}
-                    cachedAt={cachedAt}
-                  />
-                )}
+                {activeTab !== 'live' && (
+                  <Suspense
+                    fallback={
+                      <div
+                        className="min-h-[430px] border p-8 flex items-center justify-center font-fb-manic text-xs"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        LOADING SECTION...
+                      </div>
+                    }
+                  >
+                    {activeTab === 'scorecard' && (
+                      <ScorecardTab
+                        facts={facts}
+                        isOfflineSnapshot={isOfflineSnapshot}
+                        cachedAt={cachedAt}
+                      />
+                    )}
 
-                {activeTab === 'predict' && (
-                  <PredictTab
-                    scoreboard={scoreboard}
-                    user={auth.user}
-                    predictions={predictions}
-                    leaderboard={leaderboard}
-                    submitting={predictSubmitting}
-                    error={predictError}
-                    onSubmitPrediction={handlePredictionSubmit}
-                    onOpenAuth={() => setAuthModalOpen(true)}
-                  />
-                )}
+                    {activeTab === 'predict' && (
+                      <PredictTab
+                        scoreboard={scoreboard}
+                        user={auth.user}
+                        predictions={predictions}
+                        leaderboard={leaderboard}
+                        submitting={predictSubmitting}
+                        error={predictError}
+                        onSubmitPrediction={handlePredictionSubmit}
+                        onOpenAuth={() => setAuthModalOpen(true)}
+                      />
+                    )}
 
-                {activeTab === 'chat' && (
-                  <ChatTab
-                    messages={chatMessages}
-                    user={auth.user}
-                    error={chatError}
-                    cooldownSec={chatCooldown}
-                    sending={chatSending}
-                    onSendMessage={handleSendChat}
-                    onOpenAuth={() => setAuthModalOpen(true)}
-                    onClearError={() => setChatError(null)}
-                  />
-                )}
+                    {activeTab === 'chat' && (
+                      <ChatTab
+                        messages={chatMessages}
+                        user={auth.user}
+                        error={chatError}
+                        cooldownSec={chatCooldown}
+                        sending={chatSending}
+                        onSendMessage={handleSendChat}
+                        onOpenAuth={() => setAuthModalOpen(true)}
+                        onClearError={() => setChatError(null)}
+                      />
+                    )}
 
-                {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
+                    {activeTab === 'ask' && <AskMatchTab matchId={MATCH_ID} />}
+                  </Suspense>
+                )}
               </div>
             </main>
           </div>
 
-          {/* Right Vertical Rotated Gutter Rail */}
           <aside
             className="hidden lg:flex w-12 xl:w-14 shrink-0 items-start justify-center pt-16 border-l select-none"
             style={{ borderColor: 'var(--border-subtle)' }}
@@ -689,7 +755,6 @@ export function App() {
         </div>
       </div>
 
-      {/* Torn-Edge Bone-Paper Footer (Matches Concept Prototype 1:1) */}
       <footer className="mt-4">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14 pb-8 text-center">
           <button
@@ -712,6 +777,7 @@ export function App() {
                 <button
                   key={t.id}
                   type="button"
+                  onMouseEnter={() => prefetchTabChunk(t.id)}
                   onClick={() => {
                     setActiveTab(t.id);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -741,26 +807,34 @@ export function App() {
         </div>
       </footer>
 
-      <AuthModal
-        open={authModalOpen}
-        user={auth.user}
-        onClose={() => setAuthModalOpen(false)}
-        onSuccess={(token, user) => {
-          saveStoredAuth(token, user);
-          setAuth({ token, user });
-        }}
-        onLogout={() => {
-          clearStoredAuth();
-          setAuth({ token: null, user: null });
-          setAdminDrawerOpen(false);
-        }}
-      />
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal
+            open={authModalOpen}
+            user={auth.user}
+            onClose={() => setAuthModalOpen(false)}
+            onSuccess={(token, user) => {
+              saveStoredAuth(token, user);
+              setAuth({ token, user });
+            }}
+            onLogout={() => {
+              clearStoredAuth();
+              setAuth({ token: null, user: null });
+              setAdminDrawerOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
 
-      <AdminDrawer
-        open={adminDrawerOpen && auth.user?.role === 'admin'}
-        matchId={MATCH_ID}
-        onClose={() => setAdminDrawerOpen(false)}
-      />
+      {adminDrawerOpen && auth.user?.role === 'admin' && (
+        <Suspense fallback={null}>
+          <AdminDrawer
+            open={adminDrawerOpen}
+            matchId={MATCH_ID}
+            onClose={() => setAdminDrawerOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

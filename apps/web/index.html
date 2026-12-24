@@ -5,13 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0909" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <title>Krikbuzz Live — Real-Time Match Centre</title>
+    <style>
+      html.dark{background-color:#0b0a0a;color:#faeed9}
+      html:not(.dark){background-color:#faeed9;color:#1a1a1a}
+      body{margin:0;overflow-x:clip}
+    </style>
+    <script>
+      (function () {
+        if (typeof fetch !== 'function') return;
+        var opts = { credentials: 'same-origin' };
+        window.__KB_PREFETCH__ = {
+          matches: fetch('/api/matches', opts).then(function (r) {
+            return r.ok ? r.json() : Promise.reject(r.status);
+          }).catch(function () { return null; }),
+          balls: fetch('/api/matches/demo/balls?since=0', opts).then(function (r) {
+            return r.ok ? r.json() : Promise.reject(r.status);
+          }).catch(function () { return null; })
+        };
+      })();
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

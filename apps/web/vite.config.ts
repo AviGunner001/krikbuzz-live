@@ -3,10 +3,39 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function inlineBuiltCss() {
+  return {
+    name: 'inline-built-css',
+    enforce: 'post' as const,
+    apply: 'build' as const,
+    generateBundle(
+      _opts: unknown,
+      bundle: Record<string, { type: string; fileName: string; source: string | Uint8Array }>,
+    ) {
+      const htmlAsset = bundle['index.html'];
+      if (!htmlAsset || typeof htmlAsset.source !== 'string') return;
+      let html = htmlAsset.source;
+      for (const [key, item] of Object.entries(bundle)) {
+        if (item.type === 'asset' && item.fileName.endsWith('.css')) {
+          const css = typeof item.source === 'string' ? item.source : '';
+          const escaped = item.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const tagRe = new RegExp(`<link[^>]+href=["']/${escaped}["'][^>]*>\\s*`, 'i');
+          if (tagRe.test(html)) {
+            html = html.replace(tagRe, () => `<style>${css}</style>\n`);
+            delete bundle[key];
+          }
+        }
+      }
+      htmlAsset.source = html;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    inlineBuiltCss(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],

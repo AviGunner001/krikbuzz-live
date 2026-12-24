@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { BallEvent, InningsSummaryEvent } from '../types';
 import { BallBadge } from './BallBadge';
@@ -8,6 +9,8 @@ interface LiveFeedTabProps {
   loading: boolean;
   newestBallSeq: number | null;
 }
+
+const INITIAL_FEED_LIMIT = 30;
 
 function buildBallPill(ball: BallEvent) {
   return {
@@ -33,11 +36,26 @@ function buildBallPill(ball: BallEvent) {
 }
 
 export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFeedTabProps) {
+  const [showAllBalls, setShowAllBalls] = useState(false);
+
+  const { reversed, overSummaryMap } = useMemo(() => {
+    const rev = [...balls].reverse();
+    const map = new Map<string, { runs: number; wickets: number }>();
+    for (const b of balls) {
+      const key = `${b.cycle}:${b.innings}:${b.over}`;
+      const cur = map.get(key) ?? { runs: 0, wickets: 0 };
+      cur.runs += b.totalBallRuns;
+      if (b.wicket) cur.wickets += 1;
+      map.set(key, cur);
+    }
+    return { reversed: rev, overSummaryMap: map };
+  }, [balls]);
+
   if (loading && balls.length === 0) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-7">
-        <div className="h-[380px] halftone-flesh torn-card-mask animate-pulse opacity-80" />
-        <div className="h-[380px] border border-white/15 bg-[#141212] animate-pulse" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 min-h-[520px]">
+        <div className="min-h-[430px] halftone-flesh torn-card-mask opacity-80" />
+        <div className="min-h-[430px] border border-white/15 bg-[#141212]" />
       </div>
     );
   }
@@ -45,7 +63,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
   if (balls.length === 0) {
     return (
       <div
-        className="border p-8 text-center text-sm"
+        className="border p-8 text-center text-sm min-h-[430px] flex items-center justify-center"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -57,11 +75,11 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
     );
   }
 
-  const reversed = [...balls].reverse();
   const latestBall = reversed[0];
   const spotlightBall =
     reversed.find((b) => b.wicket || (b.extraType === 'none' && b.runs >= 4)) ?? latestBall;
   const overStamps = latestBall.scoreboard.thisOver;
+  const visibleBalls = showAllBalls ? reversed : reversed.slice(0, INITIAL_FEED_LIMIT);
 
   const momentHeadline = spotlightBall.wicket
     ? `${spotlightBall.dismissedBatter ?? spotlightBall.batter} OUT — ${spotlightBall.bowler} STRIKES`
@@ -87,7 +105,6 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
 
   return (
     <div className="space-y-6">
-      {/* AI Innings Summaries (G2) */}
       {summaries.map((sum) => (
         <section
           key={`${sum.cycle}-${sum.innings}`}
@@ -113,9 +130,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
         </section>
       ))}
 
-      {/* Asymmetric 50/50 Split Row Matching Prototype Exactly */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 lg:gap-9 items-start">
-        {/* LEFT: Halftoned #eb663d Torn Zine Card = Live Ball-by-Ball Commentary Feed */}
         <article className="halftone-flesh torn-card-mask p-5 sm:p-7 flex flex-col justify-between text-[#1a1a1a] shadow-xl">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-[#1a1a1a]/30">
@@ -127,7 +142,6 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
               </span>
             </div>
 
-            {/* 6-Ball Stamp Strip */}
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Current over stamps">
               {overStamps.length === 0 ? (
                 <span className="text-xs font-fb-manic text-[#1a1a1a]/75">NEW OVER STARTING...</span>
@@ -153,22 +167,16 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
               )}
             </div>
 
-            {/* Reverse Chronological Wire Stream */}
             <div className="mt-5 space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
-              {reversed.map((ball, idx) => {
+              {visibleBalls.map((ball, idx) => {
                 const isOverEnd = ball.legalBall && ball.ballInOver === 6;
                 const overTag = `${ball.over - 1}.${ball.ballInOver}`;
                 const pill = buildBallPill(ball);
-                const overBalls = isOverEnd
-                  ? balls.filter(
-                      (b) =>
-                        b.cycle === ball.cycle &&
-                        b.innings === ball.innings &&
-                        b.over === ball.over,
-                    )
-                  : [];
-                const overRunsTotal = overBalls.reduce((acc, b) => acc + b.totalBallRuns, 0);
-                const overWicketsTotal = overBalls.filter((b) => b.wicket).length;
+                const overStat = isOverEnd
+                  ? overSummaryMap.get(`${ball.cycle}:${ball.innings}:${ball.over}`)
+                  : undefined;
+                const overRunsTotal = overStat?.runs ?? 0;
+                const overWicketsTotal = overStat?.wickets ?? 0;
                 const isFresh = newestBallSeq === ball.seq;
 
                 return (
@@ -186,7 +194,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
                     )}
 
                     <div
-                      className={`p-3 bg-[#faeed9] text-[#1a1a1a] border-l-4 border-[#1a1a1a] flex items-start gap-3 transition-transform duration-300 ${
+                      className={`p-3 bg-[#faeed9] text-[#1a1a1a] border-l-4 border-[#1a1a1a] flex items-start gap-3 ${
                         isFresh ? 'ring-2 ring-[#1a1a1a]' : ''
                       }`}
                     >
@@ -211,6 +219,16 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
                   </div>
                 );
               })}
+
+              {!showAllBalls && reversed.length > INITIAL_FEED_LIMIT && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBalls(true)}
+                  className="w-full bg-[#1a1a1a] text-[#faeed9] py-2 font-fb-stamp text-xs tracking-wider hover:opacity-90 cursor-pointer"
+                >
+                  SHOW ALL {reversed.length} DELIVERIES IN CYCLE
+                </button>
+              )}
             </div>
           </div>
 
@@ -224,9 +242,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
           </div>
         </article>
 
-        {/* RIGHT: Dark Poster Frame with Torn-Notch Reveal (Key Match Moment) */}
         <article className="notch-reveal-card relative lg:sticky lg:top-24 min-h-[380px] sm:min-h-[430px] bg-[#141212] border border-white/15 overflow-hidden flex flex-col justify-between">
-          {/* Stylized SVG High-Contrast Cricket Moment Poster */}
           <div className="absolute inset-0 pointer-events-none">
             <svg
               viewBox="0 0 700 500"
@@ -282,7 +298,6 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
             </span>
           </div>
 
-          {/* Bottom-Left Torn-Paper Notch Overlay */}
           <div className="notch-panel relative z-10 bg-[#0b0a0a]/95 max-w-[92%] p-5 sm:p-6 pt-7 border-t-2 border-r-2 border-[#f25f36]/55">
             <h3 className="font-fb-display text-xl sm:text-3xl text-[#f25f36] rough-edges">
               {momentHeadline}

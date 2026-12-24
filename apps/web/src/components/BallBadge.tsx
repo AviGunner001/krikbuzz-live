@@ -41,7 +41,7 @@ export function BallBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-none border tabular-nums font-fb-mono transition-transform duration-200 ${sizeClasses} ${colorClasses} ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-none border tabular-nums font-fb-mono ${sizeClasses} ${colorClasses} ${
         isNew ? 'animate-ball-pop' : ''
       }`}
     >

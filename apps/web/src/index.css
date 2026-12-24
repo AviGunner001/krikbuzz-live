@@ -34,14 +34,14 @@
 
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     overflow-x: clip;
-    transition: background-color 320ms var(--ease-fb), color 320ms var(--ease-fb);
   }
 
   ::selection {
@@ -50,9 +50,9 @@
   }
 }
 
-/* Typography matching Flesh & Bones concept */
+/* Zero-latency, zero-swap system typography matching Flesh & Bones concept */
 .font-fb-display {
-  font-family: "Archivo Black", "Arial Black", Impact, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Arial Black", Impact, "Helvetica Neue", Arial, sans-serif;
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 0.94;
@@ -60,7 +60,7 @@
 }
 
 .font-fb-stamp {
-  font-family: "Barlow Condensed", Impact, "Arial Narrow", "Trebuchet MS", sans-serif;
+  font-family: Impact, "Arial Narrow", "Trebuchet MS", sans-serif;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.1;
@@ -68,21 +68,20 @@
 }
 
 .font-fb-manic {
-  font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .font-fb-mono {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Film grain + dust overlay inspired by 16mm film leader */
 .film-grain-canvas {
   background-color: var(--bg-canvas);
   background-image:
@@ -101,7 +100,6 @@
     radial-gradient(ellipse at 50% 0%, rgba(242, 95, 54, 0.09), transparent 62%);
 }
 
-/* Halftone dot card texture (#eb663d zine style) */
 .halftone-flesh {
   background-color: #eb663d;
   color: #1a1a1a;
@@ -109,7 +107,6 @@
   background-size: 7px 7px;
 }
 
-/* Aged bone paper texture (#faeed9) */
 .bone-paper {
   background-color: #faeed9;
   color: #1a1a1a;
@@ -119,12 +116,15 @@
   background-size: 100% 100%, 29px 29px;
 }
 
-/* Distressed rough ink filter */
+/* Crisp hardware-friendly letterpress ink texture (avoids expensive SVG turbulence software paint) */
 .rough-edges {
-  filter: url(#roughEdgesLight);
+  text-shadow: 2px 2px 0 rgba(26, 26, 26, 0.42);
 }
 
-/* Monumental outlined & shadowed score typography */
+:root:not(.dark) .rough-edges {
+  text-shadow: 2px 2px 0 rgba(242, 95, 54, 0.18);
+}
+
 .stroke-flesh {
   color: transparent;
   -webkit-text-stroke: 2px #f25f36;
@@ -136,7 +136,6 @@
   text-shadow: 4px 4px 0 rgba(26, 26, 26, 0.9);
 }
 
-/* Signature 0.2em Flesh & Bones CTA underline bar with smooth hover expansion */
 .fb-underline-cta {
   position: relative;
   display: inline-flex;
@@ -161,27 +160,26 @@
   transform: scaleX(1.06);
 }
 
-/* Smooth Slide-Down Torn Bone-Paper Drawer */
 .zine-menu-drawer {
-  transform: translateY(-108%);
+  transform: translate3d(0, -108%, 0);
   opacity: 0;
   pointer-events: none;
+  will-change: transform, opacity;
   transition: transform 520ms var(--ease-fb), opacity 320ms var(--ease-fb);
 }
 
 .zine-menu-drawer.open {
-  transform: translateY(0%);
+  transform: translate3d(0, 0, 0);
   opacity: 1;
   pointer-events: auto;
 }
 
-/* Skewed organic brush-stroke hover fill inside Bone menu drawer */
 .menu-link-item {
   position: relative;
   display: inline-block;
   padding: 0.08em 0.3em;
   z-index: 1;
-  transition: color 220ms ease, transform 240ms var(--ease-fb);
+  transition: transform 240ms var(--ease-fb);
 }
 
 .menu-link-item::before {
@@ -205,7 +203,6 @@
   transform: scaleX(1) skewX(-6deg);
 }
 
-/* Bottom-left torn-notch hover reveal on Moment Poster card */
 .notch-reveal-card .notch-panel {
   transition: transform 333ms var(--ease-fb), opacity 250ms ease;
   clip-path: polygon(0 14%, 18% 4%, 44% 12%, 72% 2%, 94% 10%, 100% 24%, 97% 100%, 0 100%);
@@ -213,17 +210,16 @@
 
 @media (hover: hover) {
   .notch-reveal-card .notch-panel {
-    transform: translateY(12px);
+    transform: translate3d(0, 12px, 0);
     opacity: 0.94;
   }
   .notch-reveal-card:hover .notch-panel,
   .notch-reveal-card:focus-within .notch-panel {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
 
-/* Rotated side gutter rails */
 .rail-text-left {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
@@ -233,7 +229,6 @@
   writing-mode: vertical-rl;
 }
 
-/* Hand-drawn cross strikethrough (MUMBAI x MELBOURNE) */
 .strike-hand {
   position: relative;
   display: inline-block;
@@ -252,7 +247,6 @@
   pointer-events: none;
 }
 
-/* Torn-paper clip paths */
 .torn-bottom-edge {
   clip-path: polygon(
     0 0, 100% 0, 100% 92%, 94% 98%, 87% 91%, 79% 99%,
@@ -277,104 +271,99 @@
   );
 }
 
-/* Fluid animations */
+/* 100% GPU-composited animations (transform + opacity only — zero box-shadow/paint animations) */
 @keyframes seamPulse {
   0%, 100% {
-    transform: scale(1);
+    transform: scale3d(1, 1, 1);
     opacity: 1;
   }
   50% {
-    transform: scale(1.2);
-    opacity: 0.72;
+    transform: scale3d(1.2, 1.2, 1);
+    opacity: 0.7;
   }
 }
 
 .live-dot {
+  will-change: transform, opacity;
   animation: seamPulse 1.4s ease-in-out infinite;
 }
 
 @keyframes fbPanelEnter {
   0% {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 10px, 0);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .fb-panel-enter {
-  animation: fbPanelEnter 340ms var(--ease-fb) both;
+  animation: fbPanelEnter 300ms var(--ease-fb) both;
 }
 
 @keyframes fbModalEnter {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
+    transform: translate3d(0, 12px, 0) scale3d(0.985, 0.985, 1);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
   }
 }
 
 .fb-modal-enter {
-  animation: fbModalEnter 280ms var(--ease-fb) both;
+  animation: fbModalEnter 260ms var(--ease-fb) both;
 }
 
 @keyframes fbDrawerRight {
   0% {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translate3d(28px, 0, 0);
   }
   100% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .fb-drawer-right {
-  animation: fbDrawerRight 340ms var(--ease-fb) both;
+  animation: fbDrawerRight 300ms var(--ease-fb) both;
 }
 
 @keyframes ballPop {
   0% {
-    transform: scale(0.84) translateY(-4px);
-    opacity: 0.35;
-    box-shadow: 0 0 0 0 rgba(242, 95, 54, 0.55);
+    transform: scale3d(0.84, 0.84, 1) translate3d(0, -4px, 0);
+    opacity: 0.4;
   }
   65% {
-    transform: scale(1.06) translateY(0);
+    transform: scale3d(1.07, 1.07, 1) translate3d(0, 0, 0);
     opacity: 1;
-    box-shadow: 0 0 0 6px rgba(242, 95, 54, 0);
   }
   100% {
-    transform: scale(1) translateY(0);
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
     opacity: 1;
-    box-shadow: 0 0 0 0 rgba(242, 95, 54, 0);
   }
 }
 
 .animate-ball-pop {
-  animation: ballPop 420ms var(--ease-fb);
+  will-change: transform, opacity;
+  animation: ballPop 360ms var(--ease-fb);
 }
 
+/* Compositor-safe button lift (transform + opacity only) */
 .fb-btn {
-  transition:
-    transform 220ms var(--ease-fb),
-    background-color 220ms var(--ease-fb),
-    border-color 220ms var(--ease-fb),
-    color 220ms var(--ease-fb),
-    opacity 200ms ease;
+  transition: transform 200ms var(--ease-fb), opacity 200ms ease;
 }
 
 .fb-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
 }
 
 .fb-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
+  transform: translate3d(0, 0, 0) scale3d(0.985, 0.985, 1);
 }
 
 .no-scrollbar::-webkit-scrollbar {

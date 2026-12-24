@@ -31,6 +31,7 @@ interface ScoreboardHeaderProps {
   newestOverBallSeq: number | null;
   activeTab?: NavTabId;
   onSelectTab?: (tab: NavTabId) => void;
+  onPrefetchTab?: (tab: NavTabId) => void;
   latestSeq?: number;
 }
 
@@ -51,6 +52,7 @@ export function ScoreboardHeader({
   newestOverBallSeq,
   activeTab = 'live',
   onSelectTab,
+  onPrefetchTab,
   latestSeq,
 }: ScoreboardHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,7 +86,7 @@ export function ScoreboardHeader({
     if (connectionStatus === 'reconnecting' || connectionStatus === 'connecting') {
       return (
         <span className="inline-flex items-center gap-1.5 border border-[#e9c46a]/65 bg-[#e9c46a]/15 px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#e9c46a]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#e9c46a] animate-pulse" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#e9c46a]" />
           RECONNECTING
         </span>
       );
@@ -118,16 +120,14 @@ export function ScoreboardHeader({
 
   return (
     <>
-      {/* Sticky Zine Masthead (Concept Header Bar) */}
       <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-300"
+        className="sticky top-0 z-40 border-b"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--bg-canvas) 92%, transparent)',
+          backgroundColor: 'var(--bg-canvas)',
           borderColor: 'var(--border-subtle)',
         }}
       >
         <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-          {/* Left: Telemetry Status Pill */}
           <div className="flex items-center gap-2.5 min-w-0">
             {connBadge}
             <span
@@ -138,7 +138,6 @@ export function ScoreboardHeader({
             </span>
           </div>
 
-          {/* Center: Stacked Masthead Crest */}
           <a
             href="#top"
             className="hidden sm:flex flex-col items-center text-center select-none group"
@@ -151,7 +150,6 @@ export function ScoreboardHeader({
             </span>
           </a>
 
-          {/* Compact mobile logo mark */}
           <a
             href="#top"
             className="sm:hidden flex items-center gap-1.5 select-none"
@@ -161,7 +159,6 @@ export function ScoreboardHeader({
             </span>
           </a>
 
-          {/* Right: Organized Controls + Signature Circular Vermilion Menu Button */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -239,7 +236,6 @@ export function ScoreboardHeader({
               <span className="max-w-[78px] truncate">{user ? user.name : 'Sign In'}</span>
             </button>
 
-            {/* Circular Burnt-Orange Menu Toggle (#f25f36) */}
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
@@ -262,7 +258,6 @@ export function ScoreboardHeader({
           </div>
         </div>
 
-        {/* Slide-Down Torn Bone-Paper Navigation Drawer (#faeed9 + #1a1a1a + #f25f36 brush sweep) */}
         <div
           id="zine-menu-drawer"
           className={`zine-menu-drawer ${menuOpen ? 'open' : ''} fixed inset-x-0 top-full z-40 bone-paper torn-bottom-edge shadow-2xl border-b-4 border-[#f25f36]`}
@@ -281,6 +276,8 @@ export function ScoreboardHeader({
                     key={item.id}
                     type="button"
                     data-active={activeTab === item.id ? 'true' : 'false'}
+                    onMouseEnter={() => onPrefetchTab?.(item.id)}
+                    onFocus={() => onPrefetchTab?.(item.id)}
                     onClick={() => handleDrawerJump(item.id)}
                     className="menu-link-item font-fb-display text-3xl sm:text-5xl text-[#1a1a1a] cursor-pointer text-left"
                   >
@@ -314,16 +311,14 @@ export function ScoreboardHeader({
         </div>
       </header>
 
-      {/* Floodlit Hero Stage (Exact Prototype Layout: Light Beams + Monumental Stroked Score + Manifesto + Crease Telemetry Box) */}
       <section className="relative overflow-hidden border-b" style={{ borderColor: 'var(--border-subtle)' }}>
         <div
-          className={`relative px-4 sm:px-8 lg:px-10 pt-6 pb-8 sm:py-10 ${
+          className={`relative px-4 sm:px-8 lg:px-10 pt-6 pb-8 sm:py-10 min-h-[290px] sm:min-h-[304px] ${
             darkMode
               ? 'bg-gradient-to-b from-[#171210] via-[#0d0c0c] to-[#0a0909]'
               : 'bg-gradient-to-b from-[#f4e5cb] via-[#faeed9] to-[#faeed9]'
           }`}
         >
-          {/* Floodlight Beams + Crease Geometry SVG */}
           <svg
             className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
             viewBox="0 0 1200 440"
@@ -359,14 +354,29 @@ export function ScoreboardHeader({
           </svg>
 
           {!scoreboard ? (
-            <div className="relative z-10 py-6 animate-pulse space-y-3">
-              <div className="h-4 w-64 bg-[#f25f36]/20" />
-              <div className="h-14 w-80 bg-[#f25f36]/25" />
-              <div className="h-6 w-96 bg-[#f25f36]/15" />
+            <div className="relative z-10 space-y-5">
+              <div
+                className="flex items-center justify-between pb-3 border-b text-xs font-fb-manic"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <span>LIVE MATCH WIRE // HYDRATING...</span>
+                <span>T5 SERIES</span>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                <div className="lg:col-span-8 space-y-3">
+                  <div className="h-4 w-56 bg-[#f25f36]/20" />
+                  <div className="h-14 sm:h-16 w-72 bg-[#f25f36]/25" />
+                  <div className="h-8 w-80 bg-[#f25f36]/15" />
+                </div>
+                <div
+                  className="lg:col-span-4 border-2 border-[#f25f36]/45 p-4 h-[148px]"
+                  style={{ backgroundColor: 'var(--bg-surface)' }}
+                />
+              </div>
+              <div className="h-7 w-64 bg-[#f25f36]/10" />
             </div>
           ) : (
             <div className="relative z-10 space-y-5" aria-live="polite">
-              {/* Top Match Strip */}
               <div
                 className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b text-xs font-fb-manic"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
@@ -393,7 +403,6 @@ export function ScoreboardHeader({
                 </span>
               </div>
 
-              {/* Hero Score + Manifesto Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
                 <div className="lg:col-span-8">
                   <p
@@ -417,7 +426,6 @@ export function ScoreboardHeader({
                     </span>
                   </h1>
 
-                  {/* Signature Manifesto + Hand-Drawn Wickets Mark */}
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <h2 className="font-fb-display text-xl sm:text-3xl text-[#f25f36] tracking-tight rough-edges inline-flex items-end gap-2">
                       <span>
@@ -464,7 +472,6 @@ export function ScoreboardHeader({
                   )}
                 </div>
 
-                {/* Right 4-Col Sharp Architectural "AT THE CREASE" Telemetry Box */}
                 <div
                   className="lg:col-span-4 border-2 border-[#f25f36] p-4 space-y-2.5"
                   style={{ backgroundColor: 'var(--bg-surface)' }}
@@ -531,7 +538,6 @@ export function ScoreboardHeader({
                 </div>
               </div>
 
-              {/* This Over 6-Ball Stamp Rail */}
               <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-1">
                 <span
                   className="shrink-0 font-fb-manic text-[11px] tracking-[0.16em]"
