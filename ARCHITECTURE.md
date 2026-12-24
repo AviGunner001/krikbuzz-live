@@ -164,6 +164,7 @@ erDiagram
 | **Pub/Sub & Rate Limiting** | Redis (`ioredis` + Lua `ZSET`) with `EventEmitter` fallback | Enables horizontal multi-instance WS scaling (`api-1`, `api-2`) and consistent `5 msgs / 10s` chat limits across nodes without requiring Redis for local tests. |
 | **Sequence Replay** | Subscribe-before-DB-query + `pendingLiveQueue` drain | Guarantees zero missed balls and zero duplicates during reconnect without locking the ball writer. |
 | **Single-Service Production Option** | `apps/api` serves `apps/web/dist` when built | Allows deploying API + Web + WS + Simulator together on stateful container hosts (Render/Railway/Fly.io/Docker) with no CORS or split-origin WS issues. |
+| **Serverless Edge Deployment** | Cloudflare Workers + SQLite Durable Object (`apps/worker`) + Vercel PWA (`apps/web`) | Runs the `demo` simulator via Durable Object `alarm()` (`2800ms`), Hibernating WebSockets (`ctx.acceptWebSocket`), and embedded SQLite (`ctx.storage.sql`) persistently in production until Jan 31+ with zero idle laptop dependency. |
 
 ### What Breaks First at 100,000 Concurrent Fans?
 1. **Reconnect replay DB thundering herd:** 100k fans reconnecting after a network blip hit `SELECT ... FROM balls WHERE seq > $2` simultaneously.

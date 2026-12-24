@@ -1,0 +1,9 @@
+{
+  "name": "@krikbuzz/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/worker.js --external:cloudflare:workers --target=es2022"
+  }
+}

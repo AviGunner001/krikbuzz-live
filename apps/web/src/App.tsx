@@ -254,8 +254,13 @@ export function App() {
     }
 
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsBase =
+      import.meta.env.VITE_WS_ORIGIN ||
+      (window.location.hostname.endsWith('.vercel.app')
+        ? 'wss://krikbuzz-live.collegesaathi.workers.dev'
+        : `${proto}//${window.location.host}`);
     const since = lastSeqRef.current;
-    const url = `${proto}//${window.location.host}/ws?matchId=${MATCH_ID}&since=${since}`;
+    const url = `${wsBase}/ws?matchId=${MATCH_ID}&since=${since}`;
 
     setConnectionStatus((prev) =>
       prev === 'offline' || reconnectingFromOfflineRef.current ? 'reconnecting' : 'connecting',
