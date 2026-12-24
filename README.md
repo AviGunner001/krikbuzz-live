@@ -30,13 +30,33 @@ docker compose up --build
 
 ---
 
-## Seeded Admin Credentials
+## Test Logins
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| `admin` | `admin@krikbuzz.live` | `AdminPass123!` |
+| `fan` (seeded) | `fan@krikbuzz.live` | `FanPass123!` |
+| `admin` (seeded) | `admin@krikbuzz.live` | `AdminPass123!` |
 
-Sign in with these credentials in the UI to unlock the **Admin Match Control** drawer (manual ball, wicket/six/four/wide injection, pause/resume, simulator speed) or call `POST /api/matches/demo/simulate`.
+Sign in with the **admin** account in the UI to unlock the **Admin Match Control** drawer (manual ball, wicket/six/four/wide injection, pause/resume, simulator speed) or call `POST /api/matches/demo/simulate`. Or create any new fan account via `Sign In -> Create fan account` (`POST /api/auth/signup`).
+
+---
+
+## Feature Status
+
+| Area | Requirement | Status | Implementation |
+| :--- | :--- | :--- | :--- |
+| **M1** | Auth & server-enforced roles (`fan`, `admin`) | Implemented & Verified | `apps/api/src/auth.ts`, `apps/api/src/routes.ts` |
+| **M2** | Sequenced deliveries, cricket math, legal-ball overs & CRR/RRR | Implemented & Verified | `apps/api/src/cricket.ts`, `apps/api/src/simulator.ts` |
+| **M3** | Sub-second WS fan-out (50 clients < 1s) & zero-gap `since=<seq>` replay | Implemented & Verified | `apps/api/src/ws.ts`, `scripts/verify-contract.ts` |
+| **M4** | Over predictions (`0-5`, `6-10`, `11+`), lock-on-start, 10/3/0 scoring, leaderboard | Implemented & Verified | `apps/api/src/predictions.ts`, `apps/web/src/components/PredictTab.tsx` |
+| **M5** | Realtime fan chat, 5 msgs / 10s rate limit (`429`), AI moderation (`422`) | Implemented & Verified | `apps/api/src/rateLimit.ts`, `apps/api/src/llm.ts`, `apps/web/src/components/ChatTab.tsx` |
+| **M6** | Non-blocking 1-line AI ball commentary & grounded Ask the Match with refusals | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/AskMatchTab.tsx` |
+| **M7** | Mobile-first responsive UI, loading/empty/error states, ARIA & keyboard nav | Implemented & Verified | `apps/web/src/` |
+| **G1** | 2-instance WebSocket scaling with Redis Pub/Sub + Nginx `ip_hash` | Implemented & Verified | `apps/api/src/pubsub.ts`, `docker-compose.yml`, `nginx.conf` |
+| **G2** | AI innings summary with 3 grounded highlights at innings end | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/LiveFeedTab.tsx` |
+| **Bonus** | Wicket push notifications, offline PWA scorecard, Voice "Ask the match" | Implemented & Verified | `apps/web/src/lib/notifications.ts`, `apps/web/vite.config.ts`, `AskMatchTab.tsx` |
+
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for system diagrams, ER data model, reconnect replay sequence, and 100k-fan scaling trade-offs.
 
 ---
 
@@ -119,3 +139,12 @@ npm run build
    - **Thundering-herd reconnect & replay storm:** 100k fans reconnecting together hit `SELECT ... FROM balls WHERE match_id = $1 AND seq > $2` simultaneously and strain single-node file descriptors / ephemeral ports. *Mitigation:* shard WS edge nodes behind L4/L7 load balancers (`SO_REUSEPORT`, raised `ulimit -n`), cache the recent `balls` ring buffer in Redis (`ZRANGEBYSCORE` on `seq`) so reconnect replays skip PostgreSQL, and add jittered exponential backoff on client reconnects.
    - **Full `scoreboard` payload serialization & DB re-reads:** Sending a full `ScoreboardSnapshot` JSON + calling `GET /api/matches` on every ball for 100k sockets saturates single-thread `JSON.stringify` and Postgres reads. *Mitigation:* serialize the `WsEvent` JSON buffer once per match per instance instead of per socket, publish compact ball deltas, and cache `/api/matches` in Redis/CDN with short `seq`-keyed invalidation.
    - **Chat & leaderboard hot-path contention:** Unbounded fan chat broadcasts (`100k * msg/s`) and `GROUP BY` leaderboard queries on every over end will bottleneck Postgres and client rendering. *Mitigation:* batch/throttle chat frames per 200ms window, run leaderboard aggregation via incremental materialized counters in Redis sorted sets (`ZINCRBY`), and use read replicas for analytics/Q&A.
+
+---
+
+## AI Usage Log
+
+| Area | How AI Was Used | Verification & Guardrails |
+| :--- | :--- | :--- |
+| **Runtime AI (`llm.ts`)** | `@google/genai` (`gemini-3.5-flash-lite`), Groq, and OpenRouter adapters for ball commentary, innings summaries, chat moderation, and grounded "Ask the Match" Q&A. | Deterministic `MatchFacts` aggregation ensures the LLM never computes stats; out-of-scope refusals + `429` cooldown circuit-breaker + deterministic fallback verified via `engine.test.ts` and live Gemini tests. |
+| **Development Assistance** | Used Antigravity AI coding assistant for architecture scaffolding, bug audits (over-boundary prediction locking, cycle persistence, reconnect hydration ordering, PGlite disk persistence, 429 cooldown), documentation (`README.md`, `ARCHITECTURE.md`), and test authoring. | Every endpoint, WebSocket replay invariant, prediction lock/score rule, and production build was verified directly via `npm test` (11/11), `npm run verify:contract` (50 concurrent WS clients), and `npm run build`. |

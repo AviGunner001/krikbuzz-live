@@ -248,6 +248,20 @@ export async function initSchema(db: DbAdapter): Promise<void> {
     );
   }
 
+  // Seed default test fan account for evaluation/demo convenience
+  const existingFan = await db.query<{ id: string }>(
+    `SELECT id FROM users WHERE email = 'fan@krikbuzz.live'`,
+  );
+  if (existingFan.rowCount === 0) {
+    const fanHash = await bcrypt.hash('FanPass123!', 10);
+    await db.query(
+      `INSERT INTO users (id, email, password_hash, name, role)
+       VALUES ($1, 'fan@krikbuzz.live', $2, 'Demo Fan', 'fan')
+       ON CONFLICT (email) DO NOTHING`,
+      [randomUUID(), fanHash],
+    );
+  }
+
   // Seed demo match
   await db.query(
     `INSERT INTO matches (
