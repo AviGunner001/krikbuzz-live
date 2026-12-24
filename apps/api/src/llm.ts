@@ -37,13 +37,14 @@ async function callLlm(systemPrompt: string, userPrompt: string, maxTokens = 240
   try {
     if (provider === 'gemini') {
       const ai = new GoogleGenAI({ apiKey });
-      const model = config.llmModel || 'gemini-2.5-flash';
+      const model = config.llmModel || 'gemini-3.5-flash-lite';
       const response = await ai.models.generateContent({
         model,
         contents: `${systemPrompt}\n\n${userPrompt}`,
         config: {
           maxOutputTokens: maxTokens,
           temperature: 0.2,
+          abortSignal: AbortSignal.timeout(4500),
         },
       });
       return response.text?.trim() || null;
@@ -79,7 +80,8 @@ async function callLlm(systemPrompt: string, userPrompt: string, maxTokens = 240
       choices?: { message?: { content?: string } }[];
     };
     return data.choices?.[0]?.message?.content?.trim() || null;
-  } catch {
+  } catch (err) {
+    console.warn('[llm] call failed, falling back to deterministic mode:', err instanceof Error ? err.message : String(err));
     return null;
   }
 }

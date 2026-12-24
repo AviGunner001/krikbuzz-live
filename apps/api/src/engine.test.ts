@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, beforeAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
+import { config } from './config.js';
 import {
   buildScoreboardSnapshot,
   calcRequiredRunRate,
@@ -272,6 +273,11 @@ describe('Sliding Window Rate Limiter', () => {
 });
 
 describe('MatchFacts Grounding & Moderation', () => {
+  beforeAll(() => {
+    // Keep unit tests deterministic and offline-safe even when .env configures a live LLM key
+    config.llmProvider = 'fallback';
+  });
+
   it('answers grounded questions accurately and refuses unanswerable ones', async () => {
     const balls = [
       makeBall({ seq: 1, over: 1, ballInOver: 1, runs: 6, totalBallRuns: 6 }),
