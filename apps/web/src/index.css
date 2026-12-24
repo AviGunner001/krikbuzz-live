@@ -161,17 +161,26 @@
 }
 
 .zine-menu-drawer {
-  transform: translate3d(0, -108%, 0);
+  transform: translate3d(0, -18px, 0);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   will-change: transform, opacity;
-  transition: transform 520ms var(--ease-fb), opacity 320ms var(--ease-fb);
+  transition:
+    transform 420ms var(--ease-fb),
+    opacity 260ms var(--ease-fb),
+    visibility 0s linear 420ms;
 }
 
 .zine-menu-drawer.open {
   transform: translate3d(0, 0, 0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition:
+    transform 420ms var(--ease-fb),
+    opacity 260ms var(--ease-fb),
+    visibility 0s linear 0s;
 }
 
 .menu-link-item {

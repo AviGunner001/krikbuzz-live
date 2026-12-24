@@ -120,6 +120,14 @@ export function ScoreboardHeader({
 
   return (
     <>
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <header
         className="sticky top-0 z-40 border-b"
         style={{
@@ -127,7 +135,10 @@ export function ScoreboardHeader({
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className="relative z-50 mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          style={{ backgroundColor: 'var(--bg-canvas)' }}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             {connBadge}
             <span
@@ -260,7 +271,7 @@ export function ScoreboardHeader({
 
         <div
           id="zine-menu-drawer"
-          className={`zine-menu-drawer ${menuOpen ? 'open' : ''} fixed inset-x-0 top-full z-40 bone-paper torn-bottom-edge shadow-2xl border-b-4 border-[#f25f36]`}
+          className={`zine-menu-drawer ${menuOpen ? 'open' : ''} absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-4.5rem)] overflow-y-auto bone-paper torn-bottom-edge shadow-2xl border-b-4 border-[#f25f36]`}
           role="dialog"
           aria-label="Match Centre Navigation"
           aria-hidden={!menuOpen}
