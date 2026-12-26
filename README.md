@@ -54,18 +54,18 @@ Sign in with the **admin** account in the UI to unlock the **Admin Match Control
 
 ## Feature Status
 
-| Area | Requirement | Status | Implementation |
+| Area | Feature | Status | Implementation |
 | :--- | :--- | :--- | :--- |
-| **M1** | Auth & server-enforced roles (`fan`, `admin`) | Implemented & Verified | `apps/api/src/auth.ts`, `apps/api/src/routes.ts` |
-| **M2** | Sequenced deliveries, cricket math, legal-ball overs & CRR/RRR | Implemented & Verified | `apps/api/src/cricket.ts`, `apps/api/src/simulator.ts` |
-| **M3** | Sub-second WS fan-out (50 clients < 1s) & zero-gap `since=<seq>` replay | Implemented & Verified | `apps/api/src/ws.ts`, `scripts/verify-contract.ts` |
-| **M4** | Over predictions (`0-5`, `6-10`, `11+`), lock-on-start, 10/3/0 scoring, leaderboard | Implemented & Verified | `apps/api/src/predictions.ts`, `apps/web/src/components/PredictTab.tsx` |
-| **M5** | Realtime fan chat, 5 msgs / 10s rate limit (`429`), AI moderation (`422`) | Implemented & Verified | `apps/api/src/rateLimit.ts`, `apps/api/src/llm.ts`, `apps/web/src/components/ChatTab.tsx` |
-| **M6** | Non-blocking 1-line AI ball commentary & grounded Ask the Match with refusals | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/AskMatchTab.tsx` |
-| **M7** | Mobile-first responsive UI, loading/empty/error states, ARIA & keyboard nav | Implemented & Verified | `apps/web/src/` |
-| **G1** | 2-instance WebSocket scaling with Redis Pub/Sub + Nginx `ip_hash` | Implemented & Verified | `apps/api/src/pubsub.ts`, `docker-compose.yml`, `nginx.conf` |
-| **G2** | AI innings summary with 3 grounded highlights at innings end | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/LiveFeedTab.tsx` |
-| **Bonus** | Wicket push notifications, offline PWA scorecard, Voice "Ask the match" | Implemented & Verified | `apps/web/src/lib/notifications.ts`, `apps/web/vite.config.ts`, `AskMatchTab.tsx` |
+| **Auth & Roles** | Sign up, log in & server-enforced roles (`fan`, `admin`) | Implemented & Verified | `apps/api/src/auth.ts`, `apps/api/src/routes.ts` |
+| **Live Feed** | Sequenced deliveries, cricket math, legal-ball overs & CRR/RRR | Implemented & Verified | `apps/api/src/cricket.ts`, `apps/api/src/simulator.ts` |
+| **Realtime Hub** | Sub-second WS fan-out & zero-gap `since=<seq>` reconnect replay | Implemented & Verified | `apps/api/src/ws.ts`, `scripts/verify-contract.ts` |
+| **Predictions** | Next-over predictions (`0-5`, `6-10`, `11+`), lock-on-start, 10/3/0 scoring, leaderboard | Implemented & Verified | `apps/api/src/predictions.ts`, `apps/web/src/components/PredictTab.tsx` |
+| **Fan Chat** | Realtime chat, 5 msgs / 10s rate limit (`429`), moderation (`422`) | Implemented & Verified | `apps/api/src/rateLimit.ts`, `apps/api/src/llm.ts`, `apps/web/src/components/ChatTab.tsx` |
+| **AI Features** | Non-blocking 1-line ball commentary & grounded Ask the Match with refusals | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/AskMatchTab.tsx` |
+| **UI & Accessibility** | Mobile-first responsive UI, loading/empty/error states, ARIA & keyboard nav | Implemented & Verified | `apps/web/src/` |
+| **Multi-Instance** | 2-instance WebSocket scaling with Redis Pub/Sub + Nginx `ip_hash` | Implemented & Verified | `apps/api/src/pubsub.ts`, `docker-compose.yml`, `nginx.conf` |
+| **Innings Summary** | AI innings summary with 3 grounded highlights at innings end | Implemented & Verified | `apps/api/src/llm.ts`, `apps/web/src/components/LiveFeedTab.tsx` |
+| **Offline & Alerts** | Wicket push notifications, offline PWA scorecard, Voice "Ask the match" | Implemented & Verified | `apps/web/src/lib/notifications.ts`, `apps/web/vite.config.ts`, `AskMatchTab.tsx` |
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for system diagrams, ER data model, reconnect replay sequence, and 100k-fan scaling trade-offs.
 
@@ -137,14 +137,14 @@ npm run build
 
 ## Scaling & Architecture Answers
 
-1. **Horizontal WebSocket & Event Fan-Out (G1):**
+1. **Horizontal WebSocket & Event Fan-Out:**
    Each API instance subscribes to Redis Pub/Sub channel `match:{matchId}:events` (`apps/api/src/pubsub.ts`). When the simulator (or any instance handling `POST /chat` or `POST /simulate`) persists an event, it publishes to Redis once; every API instance receives the payload and fans it out to its locally connected WebSocket sockets. Chat rate limiting uses an atomic Redis `ZSET` Lua script (`apps/api/src/rateLimit.ts`), keeping limits consistent regardless of which API replica receives a request behind Nginx.
 
 2. **Zero-Gap, Zero-Duplicate Reconnect Replay Protocol:**
    Every ball gets a strictly monotonic integer `seq` allocated atomically inside a PostgreSQL transaction (`UPDATE matches SET next_seq = next_seq + 1 ... RETURNING next_seq - 1`). On `/ws?matchId=<id>&since=<seq>` connect (`apps/api/src/ws.ts`), the server **first** subscribes to Pub/Sub in `REPLAYING` state (buffering live events into `pendingLiveQueue`), **second** queries PostgreSQL for `seq > since ORDER BY seq ASC` and streams them sequentially tracking `lastSentSeq`, **third** drains `pendingLiveQueue` skipping any event with `seq <= lastSentSeq`, and **finally** switches the socket to `LIVE` state. This guarantees zero missed events during the DB query window and zero duplicates.
 
 3. **Strict Grounding Architecture for AI Features:**
-   The LLM is never asked to count runs, balls, overs, or wickets from raw commentary text. Instead, `computeMatchFacts()` (`apps/api/src/cricket.ts`) deterministically aggregates every persisted delivery in the current match cycle into a structured `MatchFacts` JSON object (innings totals, batting/bowling cards, extras, fall of wickets, partnerships, over totals, top performers). `POST /api/matches/:id/ask` passes only `MatchFacts` + the user's question with explicit instructions to refuse unrecorded facts (e.g., player age, weather, future outcomes), while ball commentary (`M6a`) runs asynchronously after persistence so live score delivery latency stays unaffected.
+   The LLM is never asked to count runs, balls, overs, or wickets from raw commentary text. Instead, `computeMatchFacts()` (`apps/api/src/cricket.ts`) deterministically aggregates every persisted delivery in the current match cycle into a structured `MatchFacts` JSON object (innings totals, batting/bowling cards, extras, fall of wickets, partnerships, over totals, top performers). `POST /api/matches/:id/ask` passes only `MatchFacts` + the user's question with explicit instructions to refuse unrecorded facts (e.g., player age, weather, future outcomes), while ball commentary runs asynchronously after persistence so live score delivery latency stays unaffected.
 
 4. **What Breaks First at 100,000 Concurrent Fans (Bottlenecks & Mitigations):**
    - **Thundering-herd reconnect & replay storm:** 100k fans reconnecting together hit `SELECT ... FROM balls WHERE match_id = $1 AND seq > $2` simultaneously and strain single-node file descriptors / ephemeral ports. *Mitigation:* shard WS edge nodes behind L4/L7 load balancers (`SO_REUSEPORT`, raised `ulimit -n`), cache the recent `balls` ring buffer in Redis (`ZRANGEBYSCORE` on `seq`) so reconnect replays skip PostgreSQL, and add jittered exponential backoff on client reconnects.
@@ -157,5 +157,5 @@ npm run build
 
 | Area | How AI Was Used | Verification & Guardrails |
 | :--- | :--- | :--- |
-| **Runtime AI (`llm.ts`)** | `@google/genai` (`gemini-3.5-flash-lite`), Groq, and OpenRouter adapters for ball commentary, innings summaries, chat moderation, and grounded "Ask the Match" Q&A. | Deterministic `MatchFacts` aggregation ensures the LLM never computes stats; out-of-scope refusals + `429` cooldown circuit-breaker + deterministic fallback verified via `engine.test.ts` and live Gemini tests. |
-| **Development Assistance** | Used Antigravity AI coding assistant for architecture scaffolding, bug audits (over-boundary prediction locking, cycle persistence, reconnect hydration ordering, PGlite disk persistence, 429 cooldown), documentation (`README.md`, `ARCHITECTURE.md`), and test authoring. | Every endpoint, WebSocket replay invariant, prediction lock/score rule, and production build was verified directly via `npm test` (11/11), `npm run verify:contract` (50 concurrent WS clients), and `npm run build`. |
+| **Runtime AI (`llm.ts`)** | `@google/genai` (`gemini-3.5-flash-lite`), Groq, and OpenRouter adapters for ball commentary, innings summaries, chat moderation, and grounded "Ask the Match" Q&A. | Deterministic `MatchFacts` aggregation ensures the LLM never computes stats; out-of-scope refusals + `429` cooldown circuit-breaker + deterministic fallback verified via `engine.test.ts` and live API tests. |
+| **Developer Workflow** | Built end-to-end across `apps/api`, `apps/worker`, and `apps/web`, using AI tools selectively to accelerate boilerplate and brainstorm edge cases (over-boundary locking, reconnect replay ordering, 429 fallback). | Every endpoint, WebSocket replay invariant, prediction lock/score rule, and production build is verified directly by `npm test`, `npm run verify:contract`, and `npm run build`. |

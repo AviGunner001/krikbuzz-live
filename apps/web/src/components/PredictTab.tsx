@@ -82,7 +82,7 @@ export function PredictTab({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-[#1a1a1a]/20">
               <span className="font-fb-manic text-xs text-[#f25f36]">
-                M4 LOCK-ON-START PREDICTIONS
+                NEXT-OVER PREDICTIONS
               </span>
               {isPredictable ? (
                 <span className="px-2.5 py-1 bg-[#1a1a1a] text-[#faeed9] font-fb-stamp text-xs tabular-nums">
@@ -176,7 +176,7 @@ export function PredictTab({
           </div>
 
           <div className="mt-6 pt-3 border-t border-[#1a1a1a]/20 flex flex-wrap items-center justify-between gap-2 text-xs font-fb-manic text-[#1a1a1a]/75">
-            <span>UNIQUE DB CONSTRAINT ENFORCED (409)</span>
+            <span>ONE CALL PER FAN PER OVER</span>
             <span className="text-[#f25f36]">10 EXACT · 3 ADJACENT · 0 MISS</span>
           </div>
         </section>

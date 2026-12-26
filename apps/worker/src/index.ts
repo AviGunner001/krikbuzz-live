@@ -26,6 +26,7 @@ import { hashPassword, signJwt, verifyJwt, verifyPassword, type AuthUser } from 
 import {
   answerMatchQuestion,
   buildDeterministicCommentary,
+  checkDeterministicModeration,
   generateBallCommentary,
   generateInningsSummary,
   moderateChatMessage,
@@ -188,6 +189,30 @@ export class MatchRoom extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.initTables();
       await this.seedDefaults();
+
+      // Purge any historical chat messages flagged by moderation rules
+      const chatRows = this.sql.exec<{ id: number; text: string }>('SELECT id, text FROM chat_messages').toArray();
+      for (const cr of chatRows) {
+        if (!checkDeterministicModeration(cr.text).allowed) {
+          this.sql.exec('DELETE FROM chat_messages WHERE id = ?', cr.id);
+        }
+      }
+
+      // Normalize any legacy ball commentary with mismatched over prefix or run-out wording
+      const storedBalls = this.sql.exec('SELECT * FROM balls WHERE match_id = ?', 'demo').toArray();
+      for (const row of storedBalls) {
+        const b = this.mapBallRow(row);
+        const expectedPrefix = `${Math.max(0, b.over - 1)}.${b.ballInOver} `;
+        const staleRunOut =
+          b.wicketType === 'run_out' &&
+          (b.commentary.includes('strikes') || b.commentary.includes('is direct hit'));
+        const wrongOverPrefix = !b.commentary.startsWith(expectedPrefix) && /^\d+\.\d+\s/.test(b.commentary);
+        if (staleRunOut || wrongOverPrefix) {
+          const fixed = buildDeterministicCommentary(b);
+          this.sql.exec('UPDATE balls SET commentary = ? WHERE id = ?', fixed, b.id);
+        }
+      }
+
       const maxSeqRow = this.sql.exec<{ m: number | null }>('SELECT MAX(seq) AS m FROM balls').one();
       const matchRow = this.sql.exec<{ next_seq: number }>('SELECT next_seq FROM matches WHERE id = ?', 'demo').one();
       this.nextSeq = Math.max(matchRow.next_seq, (maxSeqRow.m ?? 0) + 1);
@@ -1141,8 +1166,9 @@ export class MatchRoom extends DurableObject<Env> {
           matchId,
         )
         .toArray();
+      const cleanRows = rows.filter((r) => checkDeterministicModeration(r.text).allowed);
       return jsonResponse({
-        messages: rows.reverse().map((r) => ({
+        messages: cleanRows.reverse().map((r) => ({
           id: r.id,
           matchId: r.match_id,
           userId: r.user_id,

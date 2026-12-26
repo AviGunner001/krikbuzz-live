@@ -81,22 +81,28 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
   const overStamps = latestBall.scoreboard.thisOver;
   const visibleBalls = showAllBalls ? reversed : reversed.slice(0, INITIAL_FEED_LIMIT);
 
+  const dismissedName = spotlightBall.dismissedBatter ?? spotlightBall.batter;
   const momentHeadline = spotlightBall.wicket
-    ? `${spotlightBall.dismissedBatter ?? spotlightBall.batter} OUT — ${spotlightBall.bowler} STRIKES`
+    ? spotlightBall.wicketType === 'run_out'
+      ? `${dismissedName} RUN OUT — SHARP FIELDING`
+      : `${dismissedName} OUT — ${spotlightBall.bowler} STRIKES`
     : spotlightBall.runs === 6
       ? `MAXIMUM! ${spotlightBall.batter} LAUNCHES IT DEEP`
       : spotlightBall.runs === 4
         ? `CRACKING FOUR! ${spotlightBall.batter} FINDS THE ROPE`
         : `${spotlightBall.bowler} TO ${spotlightBall.batter}`;
 
+  const momentOverTag = `${Math.max(0, spotlightBall.over - 1)}.${spotlightBall.ballInOver}`;
   const momentBadge = spotlightBall.wicket
-    ? `SEQ #${String(spotlightBall.seq).padStart(3, '0')} WICKET`
+    ? `${momentOverTag} WICKET`
     : spotlightBall.runs >= 4
-      ? `SEQ #${String(spotlightBall.seq).padStart(3, '0')} BOUNDARY`
-      : `SEQ #${String(spotlightBall.seq).padStart(3, '0')} LIVE`;
+      ? `${momentOverTag} BOUNDARY`
+      : `${momentOverTag} LIVE`;
 
   const posterWatermark = spotlightBall.wicket
-    ? 'TIMBER!'
+    ? spotlightBall.wicketType === 'run_out'
+      ? 'RUN OUT!'
+      : 'TIMBER!'
     : spotlightBall.runs === 6
       ? 'MAXIMUM'
       : spotlightBall.runs === 4
@@ -226,7 +232,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
                   onClick={() => setShowAllBalls(true)}
                   className="w-full bg-[#1a1a1a] text-[#faeed9] py-2 font-fb-stamp text-xs tracking-wider hover:opacity-90 cursor-pointer"
                 >
-                  SHOW ALL {reversed.length} DELIVERIES IN CYCLE
+                  SHOW ALL {reversed.length} BALLS
                 </button>
               )}
             </div>
@@ -234,10 +240,10 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
 
           <div className="mt-5 pt-3 border-t-2 border-[#1a1a1a]/30 flex flex-wrap items-center justify-between gap-2">
             <span className="font-fb-manic text-[11px] text-[#1a1a1a]/85">
-              AI COMMENTARY RUNS ASYNC — ZERO WS BLOCK
+              LIVE BALL-BY-BALL COMMENTARY
             </span>
             <span className="font-fb-stamp text-xs text-[#1a1a1a] border-b-2 border-[#1a1a1a]">
-              {reversed.length} DELIVERIES IN CYCLE
+              {reversed.length} BALLS THIS MATCH
             </span>
           </div>
         </article>
@@ -291,7 +297,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
 
           <div className="relative z-10 p-5 flex items-center justify-between gap-2">
             <span className="px-2.5 py-1 bg-[#1a1a1a]/90 border border-[#f25f36]/60 font-fb-manic text-[11px] text-[#faeed9]">
-              CLIP // KEY MOMENT FRAME
+              KEY MOMENT
             </span>
             <span className="px-2.5 py-1 bg-[#f25f36] text-[#1a1a1a] font-fb-stamp text-xs tabular-nums">
               {momentBadge}
@@ -303,7 +309,9 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
               {momentHeadline}
             </h3>
             <p className="mt-2 font-fb-stamp text-xs sm:text-sm text-[#f25f36] tracking-wider">
-              BOWLER - {spotlightBall.bowler.toUpperCase()} • BATTER - {spotlightBall.batter.toUpperCase()}
+              {spotlightBall.wicket && spotlightBall.wicketType === 'run_out'
+                ? `DIRECT HIT RUN OUT • BATTER - ${(spotlightBall.dismissedBatter ?? spotlightBall.batter).toUpperCase()}`
+                : `BOWLER - ${spotlightBall.bowler.toUpperCase()} • BATTER - ${spotlightBall.batter.toUpperCase()}`}
             </p>
             <p className="mt-1.5 text-xs sm:text-sm text-[#faeed9]/85 leading-relaxed">
               {spotlightBall.commentary}

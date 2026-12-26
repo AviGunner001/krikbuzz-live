@@ -18,7 +18,10 @@ export async function showWicketNotification(payload: {
   if (Notification.permission !== 'granted') return;
 
   const title = `WICKET! ${payload.score} (${payload.overs})`;
-  const body = `${payload.batter} dismissed (${payload.wicketType ?? 'out'}) by ${payload.bowler}`;
+  const body =
+    payload.wicketType === 'run_out'
+      ? `${payload.batter} is run out!`
+      : `${payload.batter} dismissed (${payload.wicketType ?? 'out'}) by ${payload.bowler}`;
 
   try {
     if ('serviceWorker' in navigator) {

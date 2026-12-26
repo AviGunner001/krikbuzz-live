@@ -9,11 +9,12 @@ export interface ModerationResult {
 
 const PROFANITY_PATTERNS: { pattern: RegExp; reason: string }[] = [
   { pattern: /\b(fuck|fucking|fucker|motherfucker|mf|stfu|gtfo)\b/i, reason: 'Profanity is not allowed in fan chat.' },
-  { pattern: /\b(shit|bullshit|shitty|dipshit|shithole)\b/i, reason: 'Profanity is not allowed in fan chat.' },
-  { pattern: /\b(bitch|bitches|bastard|bastards|asshole|assholes|dickhead|dumbass|jackass|cunt|whore|slut|prick|wanker|twat)\b/i, reason: 'Abusive language is not allowed in fan chat.' },
-  { pattern: /\b(nigger|nigga|faggot|fag|retard|retarded|chink|spic|kike)\b/i, reason: 'Hate speech or slurs are strictly prohibited.' },
+  { pattern: /\b(shit|bullshit|shitty|dipshit|shithole|crap|wtf)\b/i, reason: 'Profanity is not allowed in fan chat.' },
+  { pattern: /\b(bitch|bitches|bastard|bastards|ass|asshole|assholes|dickhead|dumbass|jackass|cunt|whore|slut|prick|wanker|twat)\b/i, reason: 'Abusive language is not allowed in fan chat.' },
+  { pattern: /\b(nigger|nigga|faggot|fag|retard|retarded|chink|spic|kike|tranny|dyke|shemale|homo|homosexual|gay|lesbian|queer)\b/i, reason: 'Hate speech, slurs, or identity-based insults are prohibited in fan chat.' },
   { pattern: /\b(kill yourself|kys|go die|hope you die|shoot you|murder you)\b/i, reason: 'Harassment or violent threats are prohibited.' },
   { pattern: /\b(idiot|idiots|moron|morons|loser|losers|scumbag|trash human|stupid idiot|you suck)\b/i, reason: 'Personal abuse is not allowed in fan chat.' },
+  { pattern: /\b(u\s+are|u\s*r|ur|you\s+are|you'?re)\s+(a\s+)?(stupid|dumb|ugly|trash|garbage|pathetic|worthless|clown|fool|noob|cheater)\b/i, reason: 'Personal abuse is not allowed in fan chat.' },
 ];
 
 export function checkDeterministicModeration(text: string): ModerationResult {
@@ -160,7 +161,7 @@ export async function generateBallCommentary(ball: BallEvent): Promise<string> {
   }
 
   const prompt = JSON.stringify({
-    over: `${ball.over}.${ball.ballInOver}`,
+    over: `${Math.max(0, ball.over - 1)}.${ball.ballInOver}`,
     bowler: ball.bowler,
     batter: ball.batter,
     runs: ball.runs,
@@ -168,11 +169,12 @@ export async function generateBallCommentary(ball: BallEvent): Promise<string> {
     extraRuns: ball.extraRuns,
     wicket: ball.wicket,
     wicketType: ball.wicketType,
+    ...(ball.wicketType === 'run_out' ? { credit: 'fielding only — do NOT credit bowler with the wicket' } : {}),
     score: `${ball.scoreboard.battingTeam} ${ball.scoreboard.runs}/${ball.scoreboard.wickets}`,
   });
 
   const out = await callLlm(
-    'Write exactly 1 punchy cricket broadcast commentary sentence (max 22 words) strictly from the JSON facts. Never invent player stats or facts not in the JSON.',
+    'Write exactly 1 punchy cricket broadcast commentary sentence (max 22 words) strictly from the JSON facts. For run_out, credit the fielding, never the bowler. Never invent player stats or facts not in the JSON.',
     prompt,
     70,
   );
@@ -180,8 +182,12 @@ export async function generateBallCommentary(ball: BallEvent): Promise<string> {
 }
 
 export function buildDeterministicCommentary(ball: BallEvent): string {
-  const tag = `${ball.over}.${ball.ballInOver}`;
+  const tag = `${Math.max(0, ball.over - 1)}.${ball.ballInOver}`;
   if (ball.wicket) {
+    const dismissed = ball.dismissedBatter ?? ball.batter;
+    if (ball.wicketType === 'run_out') {
+      return `${tag} WICKET! Sharp fielding — ${dismissed} is run out by a direct hit, caught short of the crease!`;
+    }
     const how =
       ball.wicketType === 'bowled'
         ? 'clean bowled! Timber!'
@@ -189,10 +195,8 @@ export function buildDeterministicCommentary(ball: BallEvent): string {
           ? 'edged and taken cleanly!'
           : ball.wicketType === 'lbw'
             ? 'trapped plumb in front, up goes the finger!'
-            : ball.wicketType === 'stumped'
-              ? 'beaten in flight and stumped in a flash!'
-              : 'direct hit and short of the crease — run out!';
-    return `${tag} WICKET! ${ball.bowler} strikes — ${ball.dismissedBatter ?? ball.batter} is ${how}`;
+            : 'beaten in flight and stumped in a flash!';
+    return `${tag} WICKET! ${ball.bowler} strikes — ${dismissed} is ${how}`;
   }
   if (ball.extraType === 'wide') {
     return `${tag} Wide called! ${ball.bowler} strays down the leg side, ${ball.extraRuns} extra run${ball.extraRuns > 1 ? 's' : ''}.`;

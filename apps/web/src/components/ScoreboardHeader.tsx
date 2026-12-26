@@ -71,7 +71,7 @@ export function ScoreboardHeader({
       return (
         <span className="inline-flex items-center gap-1.5 bg-[#f25f36] px-2.5 py-1 font-fb-stamp text-xs tracking-wider text-[#1a1a1a] tabular-nums">
           <WifiOff className="h-3 w-3" />
-          OFFLINE DEMO {offlineCountdown}S
+          OFFLINE {offlineCountdown}S
         </span>
       );
     }
@@ -115,8 +115,8 @@ export function ScoreboardHeader({
 
   const seqText =
     typeof latestSeq === 'number' && latestSeq > 0
-      ? `WS SEQ #${String(latestSeq).padStart(3, '0')}`
-      : 'WS REPLAY ON';
+      ? `BALL #${String(latestSeq).padStart(3, '0')}`
+      : 'LIVE SYNC';
 
   return (
     <>
@@ -302,18 +302,14 @@ export function ScoreboardHeader({
                   <span className="strike-hand text-[#f25f36]">MUMBAI × MELBOURNE</span>
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#1a1a1a]/80 leading-relaxed">
-                  Every delivery sequenced on Durable Object SQLite, broadcast over WebSockets with zero-gap{' '}
-                  <code className="px-1 py-0.5 bg-[#1a1a1a] text-[#faeed9] text-xs font-fb-mono">
-                    since=seq
-                  </code>{' '}
-                  replay.
+                  Ball-by-ball live scorecard, next-over fan predictions, moderated stadium chat, and instant offline catch-up sync.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <span className="px-2.5 py-1 bg-[#1a1a1a] text-[#faeed9] font-fb-stamp text-xs">
-                    PWA OFFLINE READY
+                    OFFLINE SCORECARD
                   </span>
                   <span className="px-2.5 py-1 bg-[#f25f36] text-[#1a1a1a] font-fb-stamp text-xs">
-                    T5 DEMO SERIES
+                    T5 LIVE SERIES
                   </span>
                 </div>
               </div>
@@ -478,7 +474,7 @@ export function ScoreboardHeader({
                       className="mt-2 max-w-2xl font-fb-manic text-xs sm:text-sm leading-snug"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      SUB-SECOND WEBSOCKET DELIVERY. ZERO-GAP RECONNECT REPLAY. AI COMMENTARY THAT NEVER INVENTS A NUMBER.
+                      BALL-BY-BALL LIVE SCORES, INSTANT OVER CALLS, AND MATCH-ONLY AI INSIGHTS.
                     </p>
                   )}
                 </div>

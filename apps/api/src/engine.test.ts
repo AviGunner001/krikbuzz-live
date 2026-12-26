@@ -28,6 +28,7 @@ import {
 import { MemorySlidingWindowLimiter } from './rateLimit.js';
 import {
   answerMatchQuestion,
+  buildDeterministicCommentary,
   checkDeterministicModeration,
   generateBallCommentary,
   generateInningsSummary,
@@ -327,13 +328,33 @@ describe('MatchFacts Grounding & Moderation', () => {
     expect(snapshot.openPredictionOver).toBe(2);
   });
 
-  it('blocks profanity and allows normal cricket banter', () => {
+  it('blocks profanity and targeted slurs, and allows normal cricket banter', () => {
     expect(checkDeterministicModeration('What a classic cover drive!').allowed).toBe(true);
     expect(checkDeterministicModeration('you are a fucking idiot').allowed).toBe(false);
+    expect(checkDeterministicModeration('U are gay').allowed).toBe(false);
+  });
+
+  it('formats commentary with cricket over notation and avoids bowler credit on run outs', () => {
+    const overTwoBall = makeBall({ over: 2, ballInOver: 3, runs: 4, totalBallRuns: 4 });
+    expect(buildDeterministicCommentary(overTwoBall).startsWith('1.3 ')).toBe(true);
+
+    const runOutBall = makeBall({
+      over: 2,
+      ballInOver: 4,
+      wicket: true,
+      wicketType: 'run_out',
+      dismissedBatter: 'Rohit Sharma',
+      bowler: 'Pat Cummins',
+    });
+    const runOutText = buildDeterministicCommentary(runOutBall);
+    expect(runOutText.startsWith('1.4 ')).toBe(true);
+    expect(runOutText).toContain('run out by a direct hit');
+    expect(runOutText).not.toContain('Pat Cummins');
+    expect(runOutText).not.toContain('is direct hit');
   });
 });
 
-describe('Multi-Instance WebSocket Pub/Sub Fan-Out (G1)', () => {
+describe('Multi-Instance WebSocket Pub/Sub Fan-Out', () => {
   it('delivers ball events published on instance 1 to a WS client connected on instance 2', async () => {
     const db = await createTestDb();
     const sharedBus = new EventEmitter();

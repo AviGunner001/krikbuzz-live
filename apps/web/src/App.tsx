@@ -89,6 +89,29 @@ function prefetchTabChunk(tab: TabId) {
   else if (tab === 'ask') void import('./components/AskMatchTab');
 }
 
+function formatWicketBanner(event: {
+  batter: string;
+  bowler: string;
+  wicketType: string | null;
+  score: string;
+  overs: string;
+}): string {
+  if (event.wicketType === 'run_out') {
+    return `WICKET! ${event.batter} run out · ${event.score} (${event.overs})`;
+  }
+  const how =
+    event.wicketType === 'bowled'
+      ? `b ${event.bowler}`
+      : event.wicketType === 'lbw'
+        ? `lbw b ${event.bowler}`
+        : event.wicketType === 'stumped'
+          ? `stumped (${event.bowler})`
+          : event.wicketType === 'caught'
+            ? `caught (${event.bowler})`
+            : `out (${event.bowler})`;
+  return `WICKET! ${event.batter} ${how} · ${event.score} (${event.overs})`;
+}
+
 export function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('live');
@@ -138,6 +161,7 @@ export function App() {
   const reconnectingFromOfflineRef = useRef(false);
   const replayBatchCountRef = useRef(0);
   const wicketAlertsRef = useRef(false);
+  const wicketTimerRef = useRef<number | null>(null);
   const refreshPredictionsRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
@@ -389,9 +413,14 @@ export function App() {
             ),
           );
         } else if (event.type === 'wicket_alert') {
-          const text = `WICKET! ${event.batter} out (${event.wicketType ?? 'out'}) b ${event.bowler} · ${event.score} (${event.overs})`;
-          setWicketBanner(text);
-          setTimeout(() => setWicketBanner(null), 5000);
+          setWicketBanner(formatWicketBanner(event));
+          if (wicketTimerRef.current !== null) {
+            window.clearTimeout(wicketTimerRef.current);
+          }
+          wicketTimerRef.current = window.setTimeout(() => {
+            setWicketBanner(null);
+            wicketTimerRef.current = null;
+          }, 4000);
           if (wicketAlertsRef.current) {
             void showWicketNotification(event);
           }
@@ -612,11 +641,19 @@ export function App() {
           latestSeq={latestSeq}
         />
 
-        {/* Fixed non-shifting Wicket Alert Toast */}
-        <div aria-live="assertive" className="fixed bottom-5 right-4 z-50 max-w-sm pointer-events-none">
+        {/* Fixed non-shifting Top Wicket Alert Toast */}
+        <div aria-live="assertive" className="fixed top-3 inset-x-4 sm:inset-x-auto sm:right-4 sm:top-4 z-50 sm:max-w-sm pointer-events-none">
           {wicketBanner && (
-            <div className="pointer-events-auto bone-paper border-2 border-[#1a1a1a] border-l-4 border-l-[#f25f36] px-4 py-3 text-xs sm:text-sm font-fb-manic text-[#1a1a1a] shadow-2xl fb-panel-enter">
-              {wicketBanner}
+            <div className="pointer-events-auto bone-paper border-2 border-[#1a1a1a] border-l-4 border-l-[#f25f36] px-4 py-2.5 text-xs sm:text-sm font-fb-manic text-[#1a1a1a] shadow-2xl fb-panel-enter flex items-center justify-between gap-3">
+              <span>{wicketBanner}</span>
+              <button
+                type="button"
+                aria-label="Dismiss wicket alert"
+                onClick={() => setWicketBanner(null)}
+                className="shrink-0 px-1.5 py-0.5 text-xs font-fb-stamp text-[#1a1a1a]/70 hover:text-[#f25f36] cursor-pointer"
+              >
+                ×
+              </button>
             </div>
           )}
         </div>
@@ -631,7 +668,7 @@ export function App() {
               className="sticky top-24 rail-text-left font-fb-manic text-[11px] tracking-[0.25em] whitespace-nowrap"
               style={{ color: 'var(--text-secondary)' }}
             >
-              - THE LATEST SCOREBOOK &nbsp;&nbsp; • &nbsp;&nbsp; SEQ REPLAY GUARANTEED
+              - THE LATEST SCOREBOOK &nbsp;&nbsp; • &nbsp;&nbsp; BALL-BY-BALL LIVE
             </div>
           </aside>
 
@@ -661,14 +698,14 @@ export function App() {
                       onFocus={() => prefetchTabChunk(tab.id)}
                       onClick={() => setActiveTab(tab.id)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`fb-btn flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-fb-stamp tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] cursor-pointer ${
+                      className={`fb-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-2 py-2 sm:py-2.5 text-[10px] sm:text-xs leading-tight font-fb-stamp tracking-normal sm:tracking-wider focus:outline-none focus:ring-2 focus:ring-[#f25f36] cursor-pointer ${
                         active
                           ? 'bg-[#f25f36] text-[#1a1a1a]'
                           : 'opacity-75 hover:opacity-100 hover:text-[#f25f36]'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{tab.label}</span>
+                      <span className="whitespace-nowrap">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -756,7 +793,7 @@ export function App() {
               className="sticky top-24 rail-text-right font-fb-manic text-[11px] tracking-[0.25em] whitespace-nowrap"
               style={{ color: 'var(--text-secondary)' }}
             >
-              * ANALOG ZINE + REAL-TIME SOCKET OBSESSED
+              * LIVE SCOREBOARD + STADIUM STANDS EDITION
             </div>
           </aside>
         </div>
@@ -796,11 +833,11 @@ export function App() {
               ))}
             </div>
 
-            <div className="flex justify-center gap-3 pt-1" aria-label="Architecture stack badges">
-              {['WS', 'AI', 'DO', 'PWA'].map((tag) => (
+            <div className="flex justify-center gap-3 pt-1" aria-label="Match centre sections">
+              {['LIVE', 'OVERS', 'PICK', 'CHAT'].map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f25f36] font-fb-stamp text-xs text-[#faeed9]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f25f36] font-fb-stamp text-[10px] text-[#faeed9]"
                 >
                   {tag}
                 </span>

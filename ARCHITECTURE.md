@@ -146,10 +146,10 @@ erDiagram
 1. **Deterministic Fact Aggregation (`computeMatchFacts`):**
    - `apps/api/src/cricket.ts` reduces every persisted delivery in the active cycle into a strongly typed `MatchFacts` object (totals, legal-ball overs, CRR/RRR, extras breakdown, batting/bowling cards, partnerships, fall of wickets, top scorer, top wicket-taker).
    - The LLM **never** counts runs, balls, or wickets from prose.
-2. **Non-Blocking Ball Commentary (M6a):**
+2. **Non-Blocking Ball Commentary:**
    - `MatchSimulator` inserts the ball with an immediate deterministic broadcast line and publishes the `ball` WS event right away (`< 100ms` fan-out).
    - `generateBallCommentary` runs asynchronously afterward, updates `balls.commentary`, and emits a `commentary` WS patch event.
-3. **Grounded Q&A & Refusal Policy (M6b):**
+3. **Grounded Q&A & Refusal Policy:**
    - `answerMatchQuestion` screens out-of-scope topics (`detectOutOfScopeQuestion`: player age/bio, weather, stadium/venue, coaches, umpires, future win predictions) before invoking the LLM, then constrains the prompt to `MatchFacts` JSON only.
 4. **Rate-Limit & 429 Circuit-Breaker:**
    - `llm.ts` enforces an `8000ms` timeout and a `429` cooldown window (`llmCooldownUntilMs`) so Free-Tier quota exhaustion (`15` RPM) cleanly switches to deterministic fallback without spamming errors or blocking requests.
@@ -164,7 +164,7 @@ erDiagram
 | **Pub/Sub & Rate Limiting** | Redis (`ioredis` + Lua `ZSET`) with `EventEmitter` fallback | Enables horizontal multi-instance WS scaling (`api-1`, `api-2`) and consistent `5 msgs / 10s` chat limits across nodes without requiring Redis for local tests. |
 | **Sequence Replay** | Subscribe-before-DB-query + `pendingLiveQueue` drain | Guarantees zero missed balls and zero duplicates during reconnect without locking the ball writer. |
 | **Single-Service Production Option** | `apps/api` serves `apps/web/dist` when built | Allows deploying API + Web + WS + Simulator together on stateful container hosts (Render/Railway/Fly.io/Docker) with no CORS or split-origin WS issues. |
-| **Serverless Edge Deployment** | Cloudflare Workers + SQLite Durable Object (`apps/worker`) + Vercel PWA (`apps/web`) | Runs the `demo` simulator via Durable Object `alarm()` (`2800ms`), Hibernating WebSockets (`ctx.acceptWebSocket`), and embedded SQLite (`ctx.storage.sql`) persistently in production until Jan 31+ with zero idle laptop dependency. |
+| **Serverless Edge Deployment** | Cloudflare Workers + SQLite Durable Object (`apps/worker`) + Vercel PWA (`apps/web`) | Runs the `demo` simulator via demand-driven Durable Object `alarm()` (`2800ms` while fans are active, sleeping after `90s` idle), Hibernating WebSockets (`ctx.acceptWebSocket`), and embedded SQLite (`ctx.storage.sql`) cleanly within free-tier quotas. |
 
 ### What Breaks First at 100,000 Concurrent Fans?
 1. **Reconnect replay DB thundering herd:** 100k fans reconnecting after a network blip hit `SELECT ... FROM balls WHERE seq > $2` simultaneously.

@@ -66,7 +66,7 @@ export function ChatTab({
           FAN STANDS CHAT
         </h2>
         <span className="text-xs font-fb-manic text-[#faeed9]/70">
-          5 MSGS / 10S • AI 422 GUARD
+          5 MSGS / 10S • MODERATED CHAT
         </span>
       </div>
 
@@ -123,7 +123,7 @@ export function ChatTab({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               {cooldownSec > 0
-                ? `HTTP 429: RATE LIMIT ACTIVE — RETRY IN ${cooldownSec}S.`
+                ? `SLOW DOWN — YOU CAN SEND AGAIN IN ${cooldownSec}S.`
                 : error}
             </span>
           </div>
@@ -161,7 +161,7 @@ export function ChatTab({
           </button>
         </div>
         <p className="text-[11px] font-fb-manic text-[#faeed9]/60">
-          REALTIME ROOM: DEMO MATCH • STRICT MODERATION ACTIVE
+          LIVE STADIUM ROOM • RESPECTFUL CHAT ONLY
         </p>
       </form>
     </div>

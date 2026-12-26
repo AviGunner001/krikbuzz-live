@@ -542,7 +542,7 @@ export class MatchSimulator {
       });
     }
 
-    // 5. Handle innings / match end + AI innings summary (G2)
+    // 5. Handle innings / match end + AI innings summary
     if (inningsEnded) {
       const highlights = await generateInningsSummary(innAfter);
       const summaryRes = await this.db.query<{ created_at: string }>(
