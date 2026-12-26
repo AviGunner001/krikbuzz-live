@@ -54,17 +54,48 @@ interface WsAttachment {
   lastSentSeq: number;
 }
 
+const CORS_HEADERS = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
 function jsonResponse(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      ...CORS_HEADERS,
       ...extraHeaders,
     },
   });
+}
+
+function rawJsonResponse(json: string, status = 200, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(json, {
+    status,
+    headers: {
+      ...CORS_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+function buildCompactBalls(balls: BallEvent[]): BallEvent[] {
+  if (balls.length === 0) return balls;
+  const lastIdx = balls.length - 1;
+  return balls.map((b, idx) =>
+    idx === lastIdx
+      ? b
+      : {
+          ...b,
+          scoreboard: {
+            battingTeam: b.scoreboard.battingTeam,
+            runs: b.scoreboard.runs,
+            wickets: b.scoreboard.wickets,
+          } as BallEvent['scoreboard'],
+        },
+  );
 }
 
 function extractBearer(request: Request): string | null {
@@ -177,7 +208,10 @@ export class MatchRoom extends DurableObject<Env> {
   private alarmScheduled = false;
   private cachedCycle: number | null = null;
   private cachedCycleBalls: BallEvent[] = [];
-  private cachedMatchPayload: unknown = null;
+  private cachedMatchJson: string | null = null;
+  private cachedCompactBallsJson: string | null = null;
+  private cachedChatJson: string | null = null;
+  private cachedLeaderboardJson: string | null = null;
   private socketLastSeq = new WeakMap<WebSocket, number>();
   private chatBuckets = new Map<string, number[]>();
 
@@ -604,7 +638,8 @@ export class MatchRoom extends DurableObject<Env> {
       meta.status = 'live';
       this.cachedCycle = nextCycle;
       this.cachedCycleBalls = [];
-      this.cachedMatchPayload = null;
+      this.cachedMatchJson = null;
+      this.cachedCompactBallsJson = null;
     }
 
     const cycleBalls = this.getCycleBalls('demo', meta.currentCycle);
@@ -727,7 +762,8 @@ export class MatchRoom extends DurableObject<Env> {
       this.cachedCycle = meta.currentCycle;
       this.cachedCycleBalls = allAfter;
     }
-    this.cachedMatchPayload = null;
+    this.cachedMatchJson = null;
+    this.cachedCompactBallsJson = null;
 
     if (allowBroadcast) {
       this.broadcast({ type: 'ball', seq: draftBall.seq, emittedAt: Date.now(), ball: draftBall });
@@ -752,7 +788,8 @@ export class MatchRoom extends DurableObject<Env> {
             const aiLine = await generateBallCommentary(this.llmConfig, draftBall);
             if (aiLine && aiLine !== draftBall.commentary) {
               draftBall.commentary = aiLine;
-              this.cachedMatchPayload = null;
+              this.cachedMatchJson = null;
+              this.cachedCompactBallsJson = null;
               this.sql.exec("UPDATE balls SET commentary = ? WHERE match_id = 'demo' AND seq = ?", aiLine, draftBall.seq);
               this.broadcast({ type: 'commentary', seq: draftBall.seq, matchId: 'demo', commentary: aiLine });
             }
@@ -792,11 +829,14 @@ export class MatchRoom extends DurableObject<Env> {
         );
       }
 
+      this.cachedLeaderboardJson = null;
       if (allowBroadcast) {
+        const lb = this.getLeaderboard('demo');
+        this.cachedLeaderboardJson = JSON.stringify({ leaderboard: lb });
         this.broadcast({
           type: 'leaderboard',
           matchId: 'demo',
-          leaderboard: this.getLeaderboard('demo'),
+          leaderboard: lb,
           resolvedOver: { innings: draftBall.innings, over: draftBall.over, actualRuns },
         });
       }
@@ -948,8 +988,8 @@ export class MatchRoom extends DurableObject<Env> {
     if (path === '/api/matches' && request.method === 'GET') {
       const wasSleeping = !this.paused && !this.alarmScheduled;
       await this.touchMatchActivity(wasSleeping);
-      if (this.cachedMatchPayload) {
-        return jsonResponse(this.cachedMatchPayload);
+      if (this.cachedMatchJson) {
+        return rawJsonResponse(this.cachedMatchJson);
       }
       const meta = this.getMatchMeta('demo');
       if (!meta) return jsonResponse({ matches: [] });
@@ -981,7 +1021,7 @@ export class MatchRoom extends DurableObject<Env> {
         )
         .toArray();
 
-      this.cachedMatchPayload = {
+      this.cachedMatchJson = JSON.stringify({
         matches: [
           {
             id: meta.id,
@@ -1018,9 +1058,9 @@ export class MatchRoom extends DurableObject<Env> {
             })),
           },
         ],
-      };
+      });
 
-      return jsonResponse(this.cachedMatchPayload);
+      return rawJsonResponse(this.cachedMatchJson);
     }
 
     const matchRoute = path.match(/^\/api\/matches\/([^/]+)\/([a-z]+)$/);
@@ -1036,11 +1076,24 @@ export class MatchRoom extends DurableObject<Env> {
       await this.touchMatchActivity(wasSleeping);
       const rawSince = Number(url.searchParams.get('since') ?? '0');
       const since = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
+      const compact = url.searchParams.get('compact') === '1';
+      if (compact && since === 0 && matchId === 'demo') {
+        if (!this.cachedCompactBallsJson) {
+          const cycleBalls = this.getCycleBalls(matchId, meta.currentCycle);
+          this.cachedCompactBallsJson = JSON.stringify({ balls: buildCompactBalls(cycleBalls) });
+        }
+        return rawJsonResponse(this.cachedCompactBallsJson);
+      }
       return jsonResponse({ balls: this.getBallsSince(matchId, since) });
     }
 
     if (subresource === 'leaderboard' && request.method === 'GET') {
-      return jsonResponse({ leaderboard: this.getLeaderboard(matchId) });
+      if (matchId === 'demo' && this.cachedLeaderboardJson) {
+        return rawJsonResponse(this.cachedLeaderboardJson);
+      }
+      const json = JSON.stringify({ leaderboard: this.getLeaderboard(matchId) });
+      if (matchId === 'demo') this.cachedLeaderboardJson = json;
+      return rawJsonResponse(json);
     }
 
     if (subresource === 'predictions' && request.method === 'GET') {
@@ -1160,6 +1213,9 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     if (subresource === 'chat' && request.method === 'GET') {
+      if (matchId === 'demo' && this.cachedChatJson) {
+        return rawJsonResponse(this.cachedChatJson);
+      }
       const rows = this.sql
         .exec<{ id: number; match_id: string; user_id: string; user_name: string; text: string; created_at: string }>(
           'SELECT id, match_id, user_id, user_name, text, created_at FROM chat_messages WHERE match_id = ? ORDER BY id DESC LIMIT 60',
@@ -1167,7 +1223,7 @@ export class MatchRoom extends DurableObject<Env> {
         )
         .toArray();
       const cleanRows = rows.filter((r) => checkDeterministicModeration(r.text).allowed);
-      return jsonResponse({
+      const json = JSON.stringify({
         messages: cleanRows.reverse().map((r) => ({
           id: r.id,
           matchId: r.match_id,
@@ -1177,6 +1233,8 @@ export class MatchRoom extends DurableObject<Env> {
           createdAt: r.created_at,
         })) satisfies ChatMessage[],
       });
+      if (matchId === 'demo') this.cachedChatJson = json;
+      return rawJsonResponse(json);
     }
 
     if (subresource === 'chat' && request.method === 'POST') {
@@ -1231,6 +1289,7 @@ export class MatchRoom extends DurableObject<Env> {
         text,
         createdAt,
       };
+      this.cachedChatJson = null;
       this.broadcast({ type: 'chat', matchId, message });
       return jsonResponse({ message }, 201);
     }
@@ -1292,7 +1351,7 @@ export class MatchRoom extends DurableObject<Env> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/') || url.pathname === '/ws') {
       const stub = env.MATCH_ROOM.get(env.MATCH_ROOM.idFromName('demo'));
@@ -1302,6 +1361,46 @@ export default {
       return env.ASSETS.fetch(request);
     }
     const webOrigin = env.WEB_ORIGIN || 'https://krikbuzz-live-web-avinash-d50c.vercel.app';
+    const isImmutableAsset = url.pathname.startsWith('/assets/');
+    const canEdgeCache = request.method === 'GET' || request.method === 'HEAD';
+
+    if (canEdgeCache) {
+      const edgeCache = (caches as unknown as { default: Cache }).default;
+      const cacheKey = new Request(url.toString(), { method: 'GET' });
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        return request.method === 'HEAD'
+          ? new Response(null, { status: cached.status, headers: cached.headers })
+          : cached;
+      }
+
+      const fetchOrigin = async (): Promise<Response> => {
+        const targetUrl = `${webOrigin}${url.pathname}${url.search}`;
+        let res = await fetch(targetUrl, { method: 'GET' });
+        if (res.status === 404 && !url.pathname.includes('.')) {
+          res = await fetch(`${webOrigin}/index.html`, { method: 'GET' });
+        }
+        return res;
+      };
+
+      const res = await fetchOrigin();
+      if (res.status === 200) {
+        const headers = new Headers(res.headers);
+        headers.set(
+          'Cache-Control',
+          isImmutableAsset
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=0, s-maxage=15, stale-while-revalidate=300',
+        );
+        const cacheable = new Response(res.body, { status: 200, headers });
+        ctx.waitUntil(edgeCache.put(cacheKey, cacheable.clone()));
+        return request.method === 'HEAD'
+          ? new Response(null, { status: 200, headers })
+          : cacheable;
+      }
+      return res;
+    }
+
     const targetUrl = `${webOrigin}${url.pathname}${url.search}`;
     const res = await fetch(targetUrl, { method: request.method });
     if (res.status === 404 && !url.pathname.includes('.')) {

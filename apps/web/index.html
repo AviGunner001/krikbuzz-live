@@ -19,7 +19,7 @@
           matches: fetch('/api/matches', opts).then(function (r) {
             return r.ok ? r.json() : Promise.reject(r.status);
           }).catch(function () { return null; }),
-          balls: fetch('/api/matches/demo/balls?since=0', opts).then(function (r) {
+          balls: fetch('/api/matches/demo/balls?since=0&compact=1', opts).then(function (r) {
             return r.ok ? r.json() : Promise.reject(r.status);
           }).catch(function () { return null; })
         };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Bell, BellOff, Moon, Shield, Sun, User as UserIcon, WifiOff } from 'lucide-react';
 import type { ScoreboardSnapshot, User } from '../types';
 import { BallBadge } from './BallBadge';
@@ -35,7 +35,7 @@ interface ScoreboardHeaderProps {
   latestSeq?: number;
 }
 
-export function ScoreboardHeader({
+export const ScoreboardHeader = memo(function ScoreboardHeader({
   scoreboard,
   connectionStatus,
   syncCount,
@@ -574,4 +574,4 @@ export function ScoreboardHeader({
       </section>
     </>
   );
-}
+});

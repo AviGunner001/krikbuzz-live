@@ -247,8 +247,28 @@ export function createApiRouter(deps: {
 
     const rawSince = Number(req.query.since ?? '0');
     const since = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
-    const balls = await fetchBallsSince(db, matchId, since);
-    res.status(200).json({ balls });
+    const compact = req.query.compact === '1';
+    const allBalls = await fetchBallsSince(db, matchId, since);
+    if (compact && since === 0 && allBalls.length > 0) {
+      const latestCycle = allBalls[allBalls.length - 1].cycle;
+      const cycleBalls = allBalls.filter((b) => b.cycle === latestCycle);
+      const lastIdx = cycleBalls.length - 1;
+      const trimmed = cycleBalls.map((b, idx) =>
+        idx === lastIdx
+          ? b
+          : {
+              ...b,
+              scoreboard: {
+                battingTeam: b.scoreboard.battingTeam,
+                runs: b.scoreboard.runs,
+                wickets: b.scoreboard.wickets,
+              },
+            },
+      );
+      res.status(200).json({ balls: trimmed });
+      return;
+    }
+    res.status(200).json({ balls: allBalls });
   });
 
   // 6a. User's predictions

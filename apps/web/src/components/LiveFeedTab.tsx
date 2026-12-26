@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { BallEvent, InningsSummaryEvent } from '../types';
 import { BallBadge } from './BallBadge';
@@ -35,7 +35,7 @@ function buildBallPill(ball: BallEvent) {
   };
 }
 
-export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFeedTabProps) {
+export const LiveFeedTab = memo(function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFeedTabProps) {
   const [showAllBalls, setShowAllBalls] = useState(false);
 
   const { reversed, overSummaryMap } = useMemo(() => {
@@ -200,7 +200,7 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
                     )}
 
                     <div
-                      className={`p-3 bg-[#faeed9] text-[#1a1a1a] border-l-4 border-[#1a1a1a] flex items-start gap-3 ${
+                      className={`ball-card-vis p-3 bg-[#faeed9] text-[#1a1a1a] border-l-4 border-[#1a1a1a] flex items-start gap-3 ${
                         isFresh ? 'ring-2 ring-[#1a1a1a]' : ''
                       }`}
                     >
@@ -321,4 +321,4 @@ export function LiveFeedTab({ balls, summaries, loading, newestBallSeq }: LiveFe
       </div>
     </div>
   );
-}
+});

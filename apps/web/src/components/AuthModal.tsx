@@ -52,7 +52,7 @@ export function AuthModal({ open, user, onClose, onSuccess, onLogout }: AuthModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
       <div
         className="fb-modal-enter bone-paper w-full max-w-sm border-2 border-[#f25f36] p-5 shadow-2xl text-[#1a1a1a]"
         role="dialog"

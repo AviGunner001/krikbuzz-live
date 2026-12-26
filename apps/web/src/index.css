@@ -161,15 +161,15 @@
 }
 
 .zine-menu-drawer {
-  transform: translate3d(0, -18px, 0);
+  transform: translate3d(0, -14px, 0);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   will-change: transform, opacity;
   transition:
-    transform 420ms var(--ease-fb),
-    opacity 260ms var(--ease-fb),
-    visibility 0s linear 420ms;
+    transform 220ms var(--ease-fb),
+    opacity 150ms var(--ease-fb),
+    visibility 0s linear 220ms;
 }
 
 .zine-menu-drawer.open {
@@ -178,8 +178,8 @@
   visibility: visible;
   pointer-events: auto;
   transition:
-    transform 420ms var(--ease-fb),
-    opacity 260ms var(--ease-fb),
+    transform 220ms var(--ease-fb),
+    opacity 150ms var(--ease-fb),
     visibility 0s linear 0s;
 }
 
@@ -188,7 +188,7 @@
   display: inline-block;
   padding: 0.08em 0.3em;
   z-index: 1;
-  transition: transform 240ms var(--ease-fb);
+  transition: transform 150ms var(--ease-fb);
 }
 
 .menu-link-item::before {
@@ -199,7 +199,7 @@
   z-index: -1;
   transform: scaleX(0) skewX(-8deg);
   transform-origin: left center;
-  transition: transform 320ms var(--ease-fb);
+  transition: transform 180ms var(--ease-fb);
   clip-path: polygon(
     0% 14%, 14% 4%, 38% 12%, 66% 2%, 94% 11%, 100% 35%,
     96% 84%, 78% 96%, 45% 88%, 12% 97%, 2% 76%
@@ -309,13 +309,13 @@
 }
 
 .fb-panel-enter {
-  animation: fbPanelEnter 300ms var(--ease-fb) both;
+  animation: fbPanelEnter 160ms var(--ease-fb) both;
 }
 
 @keyframes fbModalEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale3d(0.985, 0.985, 1);
+    transform: translate3d(0, 10px, 0) scale3d(0.985, 0.985, 1);
   }
   100% {
     opacity: 1;
@@ -324,13 +324,13 @@
 }
 
 .fb-modal-enter {
-  animation: fbModalEnter 260ms var(--ease-fb) both;
+  animation: fbModalEnter 150ms var(--ease-fb) both;
 }
 
 @keyframes fbDrawerRight {
   0% {
     opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    transform: translate3d(24px, 0, 0);
   }
   100% {
     opacity: 1;
@@ -339,7 +339,7 @@
 }
 
 .fb-drawer-right {
-  animation: fbDrawerRight 300ms var(--ease-fb) both;
+  animation: fbDrawerRight 170ms var(--ease-fb) both;
 }
 
 @keyframes ballPop {
@@ -364,7 +364,12 @@
 
 /* Compositor-safe button lift (transform + opacity only) */
 .fb-btn {
-  transition: transform 200ms var(--ease-fb), opacity 200ms ease;
+  transition: transform 110ms var(--ease-fb), opacity 110ms ease;
+}
+
+.ball-card-vis {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 92px;
 }
 
 .fb-btn:hover:not(:disabled) {

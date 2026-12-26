@@ -40,7 +40,7 @@ export function AdminDrawer({ open, matchId, onClose }: AdminDrawerProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/65">
       <aside
         className="fb-drawer-right h-full w-full max-w-xs border-l-2 border-[#f25f36] p-4 flex flex-col gap-4 shadow-2xl"
         style={{ backgroundColor: 'var(--bg-surface)' }}

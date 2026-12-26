@@ -253,7 +253,8 @@ export function App() {
           (res) => res ?? apiFetch<{ matches: MatchOverview[] }>('/api/matches'),
         );
         const ballsPromise = (pre?.balls ?? Promise.resolve(null)).then(
-          (res) => res ?? apiFetch<{ balls: BallEvent[] }>(`/api/matches/${MATCH_ID}/balls?since=0`),
+          (res) =>
+            res ?? apiFetch<{ balls: BallEvent[] }>(`/api/matches/${MATCH_ID}/balls?since=0&compact=1`),
         );
 
         const [matchRes, ballsRes] = await Promise.all([matchesPromise, ballsPromise]);
@@ -278,9 +279,13 @@ export function App() {
           }
         }
 
-        // Hydrate secondary tabs (chat + predictions) asynchronously so Live Feed renders without main-thread contention
+        // Hydrate secondary tabs + pre-warm lazy bundles on idle so mobile tab switches have zero delay
         scheduleIdleWork(() => {
           if (!active) return;
+          prefetchTabChunk('scorecard');
+          prefetchTabChunk('predict');
+          prefetchTabChunk('chat');
+          prefetchTabChunk('ask');
           void apiFetch<{ messages: ChatMessage[] }>(`/api/matches/${MATCH_ID}/chat`)
             .then((chatRes) => {
               if (active) setChatMessages(chatRes.messages);
@@ -367,7 +372,7 @@ export function App() {
           } else {
             setConnectionStatus('live');
           }
-        }, 450);
+        }, 100);
       } else {
         setConnectionStatus('live');
       }
@@ -490,7 +495,12 @@ export function App() {
     };
   }, [connectWs, refreshMatchState]);
 
-  const handleSimulateOffline = () => {
+  const handleOpenAuth = useCallback(() => setAuthModalOpen(true), []);
+  const handleOpenAdmin = useCallback(() => setAdminDrawerOpen(true), []);
+  const handleToggleTheme = useCallback(() => setDarkMode((d) => !d), []);
+  const handleClearChatError = useCallback(() => setChatError(null), []);
+
+  const handleSimulateOffline = useCallback(() => {
     if (simulatingOfflineRef.current) return;
     simulatingOfflineRef.current = true;
     reconnectingFromOfflineRef.current = true;
@@ -511,7 +521,7 @@ export function App() {
         connectWs();
       }
     }, 1000);
-  };
+  }, [connectWs]);
 
   const handleToggleWicketAlerts = async () => {
     if (wicketAlertsEnabled) {
@@ -630,10 +640,10 @@ export function App() {
           wicketAlertsEnabled={wicketAlertsEnabled}
           onToggleWicketAlerts={() => void handleToggleWicketAlerts()}
           darkMode={darkMode}
-          onToggleTheme={() => setDarkMode((d) => !d)}
+          onToggleTheme={handleToggleTheme}
           user={auth.user}
-          onOpenAuth={() => setAuthModalOpen(true)}
-          onOpenAdmin={() => setAdminDrawerOpen(true)}
+          onOpenAuth={handleOpenAuth}
+          onOpenAdmin={handleOpenAdmin}
           newestOverBallSeq={newestOverBallSeq}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -760,7 +770,7 @@ export function App() {
                         submitting={predictSubmitting}
                         error={predictError}
                         onSubmitPrediction={handlePredictionSubmit}
-                        onOpenAuth={() => setAuthModalOpen(true)}
+                        onOpenAuth={handleOpenAuth}
                       />
                     )}
 
@@ -772,8 +782,8 @@ export function App() {
                         cooldownSec={chatCooldown}
                         sending={chatSending}
                         onSendMessage={handleSendChat}
-                        onOpenAuth={() => setAuthModalOpen(true)}
-                        onClearError={() => setChatError(null)}
+                        onOpenAuth={handleOpenAuth}
+                        onClearError={handleClearChatError}
                       />
                     )}
 
