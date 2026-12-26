@@ -132,6 +132,7 @@ export function App() {
   const lastFactsSyncAtRef = useRef<number>(0);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
   const disposedRef = useRef(false);
   const simulatingOfflineRef = useRef(false);
   const reconnectingFromOfflineRef = useRef(false);
@@ -331,6 +332,7 @@ export function App() {
     wsRef.current = ws;
 
     ws.onopen = () => {
+      reconnectAttemptsRef.current = 0;
       if (reconnectingFromOfflineRef.current) {
         setTimeout(() => {
           reconnectingFromOfflineRef.current = false;
@@ -428,10 +430,13 @@ export function App() {
       }
       if (!disposedRef.current && !simulatingOfflineRef.current) {
         setConnectionStatus('reconnecting');
+        const attempt = reconnectAttemptsRef.current;
+        reconnectAttemptsRef.current = Math.min(attempt + 1, 5);
+        const delayMs = attempt === 0 ? 1500 : Math.min(30000, 1500 * 2 ** attempt);
         reconnectTimerRef.current = window.setTimeout(() => {
           reconnectTimerRef.current = null;
           connectWs();
-        }, 1500);
+        }, delayMs);
       }
     };
   }, [refreshMatchState]);
@@ -444,6 +449,7 @@ export function App() {
     const onOnline = () => {
       setIsOfflineSnapshot(false);
       reconnectingFromOfflineRef.current = true;
+      reconnectAttemptsRef.current = 0;
       connectWs();
       void refreshMatchState();
     };
@@ -472,6 +478,7 @@ export function App() {
         clearInterval(timer);
         simulatingOfflineRef.current = false;
         setSimulatingOffline(false);
+        reconnectAttemptsRef.current = 0;
         connectWs();
       }
     }, 1000);

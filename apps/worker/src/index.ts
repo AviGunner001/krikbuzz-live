@@ -167,10 +167,17 @@ function deriveCreaseState(meta: MatchMeta, innings: number, innBalls: BallEvent
 }
 
 export class MatchRoom extends DurableObject<Env> {
+  private static readonly IDLE_GRACE_MS = 90_000;
   private sql: SqlStorage;
   private paused = false;
   private intervalMs = 2800;
   private nextSeq = 1;
+  private lastActivityAt = Date.now();
+  private alarmScheduled = false;
+  private cachedCycle: number | null = null;
+  private cachedCycleBalls: BallEvent[] = [];
+  private cachedMatchPayload: unknown = null;
+  private socketLastSeq = new WeakMap<WebSocket, number>();
   private chatBuckets = new Map<string, number[]>();
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -193,8 +200,11 @@ export class MatchRoom extends DurableObject<Env> {
       }
 
       const existingAlarm = await ctx.storage.getAlarm();
-      if (existingAlarm === null) {
+      if (existingAlarm !== null) {
+        this.alarmScheduled = true;
+      } else if (ctx.getWebSockets().length > 0) {
         await ctx.storage.setAlarm(Date.now() + this.intervalMs);
+        this.alarmScheduled = true;
       }
     });
   }
@@ -404,17 +414,47 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   private getCycleBalls(matchId: string, cycle: number): BallEvent[] {
+    if (matchId === 'demo' && this.cachedCycle === cycle && this.cachedCycleBalls.length > 0) {
+      return this.cachedCycleBalls;
+    }
     const rows = this.sql
       .exec('SELECT * FROM balls WHERE match_id = ? AND cycle = ? ORDER BY seq ASC', matchId, cycle)
       .toArray();
-    return rows.map((r) => this.mapBallRow(r));
+    const mapped = rows.map((r) => this.mapBallRow(r));
+    if (matchId === 'demo') {
+      this.cachedCycle = cycle;
+      this.cachedCycleBalls = mapped;
+    }
+    return mapped;
   }
 
   private getBallsSince(matchId: string, sinceSeq: number): BallEvent[] {
+    if (
+      matchId === 'demo' &&
+      this.cachedCycleBalls.length > 0 &&
+      sinceSeq >= this.cachedCycleBalls[0].seq - 1
+    ) {
+      return this.cachedCycleBalls.filter((b) => b.seq > sinceSeq);
+    }
     const rows = this.sql
       .exec('SELECT * FROM balls WHERE match_id = ? AND seq > ? ORDER BY seq ASC', matchId, sinceSeq)
       .toArray();
     return rows.map((r) => this.mapBallRow(r));
+  }
+
+  private async touchMatchActivity(bowlCatchUpIfSleeping = false): Promise<void> {
+    this.lastActivityAt = Date.now();
+    if (this.paused || this.alarmScheduled) return;
+    this.alarmScheduled = true;
+    try {
+      if (bowlCatchUpIfSleeping) {
+        await this.bowlNextBall(undefined, true);
+      }
+      await this.ctx.storage.setAlarm(Date.now() + this.intervalMs);
+    } catch (err) {
+      this.alarmScheduled = false;
+      throw err;
+    }
   }
 
   private getLeaderboard(matchId: string): LeaderboardEntry[] {
@@ -469,9 +509,13 @@ export class MatchRoom extends DurableObject<Env> {
     for (const ws of sockets) {
       try {
         if (event.type === 'ball') {
-          const att = (ws.deserializeAttachment() as WsAttachment | null) ?? { lastSentSeq: 0 };
-          if (event.seq <= att.lastSentSeq) continue;
-          ws.serializeAttachment({ lastSentSeq: event.seq } satisfies WsAttachment);
+          let lastSeq = this.socketLastSeq.get(ws);
+          if (lastSeq === undefined) {
+            const att = (ws.deserializeAttachment() as WsAttachment | null) ?? { lastSentSeq: 0 };
+            lastSeq = att.lastSentSeq;
+          }
+          if (event.seq <= lastSeq) continue;
+          this.socketLastSeq.set(ws, event.seq);
         }
         ws.send(payload);
       } catch {
@@ -481,13 +525,23 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    if (!this.paused) {
-      await this.bowlNextBall(undefined, true);
-      await this.ctx.storage.setAlarm(Date.now() + this.intervalMs);
+    if (this.paused) {
+      this.alarmScheduled = false;
+      return;
     }
+    const hasViewers = this.ctx.getWebSockets().length > 0;
+    const recentlyActive = Date.now() - this.lastActivityAt < MatchRoom.IDLE_GRACE_MS;
+    if (!hasViewers && !recentlyActive) {
+      this.alarmScheduled = false;
+      return;
+    }
+    await this.bowlNextBall(undefined, true);
+    await this.ctx.storage.setAlarm(Date.now() + this.intervalMs);
+    this.alarmScheduled = true;
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    this.lastActivityAt = Date.now();
     try {
       const msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)) as { type?: string };
       if (msg.type === 'ping') {
@@ -523,6 +577,9 @@ export class MatchRoom extends DurableObject<Env> {
       meta.currentCycle = nextCycle;
       meta.currentInnings = 1;
       meta.status = 'live';
+      this.cachedCycle = nextCycle;
+      this.cachedCycleBalls = [];
+      this.cachedMatchPayload = null;
     }
 
     const cycleBalls = this.getCycleBalls('demo', meta.currentCycle);
@@ -639,6 +696,14 @@ export class MatchRoom extends DurableObject<Env> {
       .one();
     draftBall.id = ins.id;
 
+    if (this.cachedCycle === meta.currentCycle) {
+      this.cachedCycleBalls = [...this.cachedCycleBalls, draftBall];
+    } else {
+      this.cachedCycle = meta.currentCycle;
+      this.cachedCycleBalls = allAfter;
+    }
+    this.cachedMatchPayload = null;
+
     if (allowBroadcast) {
       this.broadcast({ type: 'ball', seq: draftBall.seq, emittedAt: Date.now(), ball: draftBall });
 
@@ -661,6 +726,8 @@ export class MatchRoom extends DurableObject<Env> {
           (async () => {
             const aiLine = await generateBallCommentary(this.llmConfig, draftBall);
             if (aiLine && aiLine !== draftBall.commentary) {
+              draftBall.commentary = aiLine;
+              this.cachedMatchPayload = null;
               this.sql.exec("UPDATE balls SET commentary = ? WHERE match_id = 'demo' AND seq = ?", aiLine, draftBall.seq);
               this.broadcast({ type: 'commentary', seq: draftBall.seq, matchId: 'demo', commentary: aiLine });
             }
@@ -778,6 +845,7 @@ export class MatchRoom extends DurableObject<Env> {
       const matchId = url.searchParams.get('matchId') || 'demo';
       const rawSince = Number(url.searchParams.get('since') ?? '0');
       const since = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
+      await this.touchMatchActivity(false);
 
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
@@ -791,6 +859,7 @@ export class MatchRoom extends DurableObject<Env> {
         server.send(JSON.stringify({ type: 'ball', seq: ball.seq, emittedAt: Date.now(), ball } satisfies WsEvent));
       }
       server.serializeAttachment({ lastSentSeq } satisfies WsAttachment);
+      this.socketLastSeq.set(server, lastSentSeq);
 
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -852,6 +921,11 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     if (path === '/api/matches' && request.method === 'GET') {
+      const wasSleeping = !this.paused && !this.alarmScheduled;
+      await this.touchMatchActivity(wasSleeping);
+      if (this.cachedMatchPayload) {
+        return jsonResponse(this.cachedMatchPayload);
+      }
       const meta = this.getMatchMeta('demo');
       if (!meta) return jsonResponse({ matches: [] });
       const cycleBalls = this.getCycleBalls(meta.id, meta.currentCycle);
@@ -882,7 +956,7 @@ export class MatchRoom extends DurableObject<Env> {
         )
         .toArray();
 
-      return jsonResponse({
+      this.cachedMatchPayload = {
         matches: [
           {
             id: meta.id,
@@ -919,7 +993,9 @@ export class MatchRoom extends DurableObject<Env> {
             })),
           },
         ],
-      });
+      };
+
+      return jsonResponse(this.cachedMatchPayload);
     }
 
     const matchRoute = path.match(/^\/api\/matches\/([^/]+)\/([a-z]+)$/);
@@ -931,6 +1007,8 @@ export class MatchRoom extends DurableObject<Env> {
     if (!meta) return jsonResponse({ error: 'Match not found' }, 404);
 
     if (subresource === 'balls' && request.method === 'GET') {
+      const wasSleeping = !this.paused && !this.alarmScheduled;
+      await this.touchMatchActivity(wasSleeping);
       const rawSince = Number(url.searchParams.get('since') ?? '0');
       const since = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
       return jsonResponse({ balls: this.getBallsSince(matchId, since) });
@@ -1116,6 +1194,9 @@ export class MatchRoom extends DurableObject<Env> {
           createdAt,
         )
         .one();
+      if (ins.id % 50 === 0) {
+        this.sql.exec('DELETE FROM chat_messages WHERE match_id = ? AND id <= ?', matchId, ins.id - 200);
+      }
       const message: ChatMessage = {
         id: ins.id,
         matchId,
@@ -1156,11 +1237,14 @@ export class MatchRoom extends DurableObject<Env> {
       }
       if (body.action === 'pause') {
         this.paused = true;
+        this.alarmScheduled = false;
         await this.ctx.storage.deleteAlarm();
         return jsonResponse({ status: 'paused', simulator: { running: false, paused: true, intervalMs: this.intervalMs } });
       }
       if (body.action === 'resume') {
         this.paused = false;
+        this.lastActivityAt = Date.now();
+        this.alarmScheduled = true;
         await this.ctx.storage.setAlarm(Date.now() + this.intervalMs);
         return jsonResponse({ status: 'running', simulator: { running: true, paused: false, intervalMs: this.intervalMs } });
       }
@@ -1168,6 +1252,7 @@ export class MatchRoom extends DurableObject<Env> {
         return jsonResponse({ status: 'updated', simulator: { running: !this.paused, paused: this.paused, intervalMs: this.intervalMs } });
       }
 
+      await this.touchMatchActivity(false);
       const ball = await this.bowlNextBall(body.event, true);
       return jsonResponse({
         status: 'simulated',
